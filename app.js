@@ -63,6 +63,9 @@ function calc(y) {
   return Object.assign(r, { b: topOf(b), k: topOf(k), s: topOf(s), w: topOf(w), d: topOf(d), sites: [...sites.values()], tall, best: r.m.indexOf(Math.max(...r.m)) });
 }
 const now = () => new Date().getFullYear();
+/* El Wrapped de un año es una sorpresa: se abre el 25 de diciembre y ya queda abierto para siempre */
+const OPEN = y => new Date(y, 11, 25), wrapOpen = y => Date.now() >= OPEN(y);
+const daysTo = y => { const d = new Date(); return Math.round((Date.UTC(y, 11, 25) - Date.UTC(d.getFullYear(), d.getMonth(), d.getDate())) / 864e5); };
 let Yr = now(), mon = new Date().getMonth(), day = 0, per = 'y', tab = 'home', metric = 'c', rival = '';
 const years = () => { const a = new Set([now(), ...S.beers.map(b => new Date(b.t).getFullYear())]); for (const p of Object.values(S.pals)) p.ys.forEach(x => a.add(x.y)); return [...a].sort(); };
 
@@ -138,7 +141,7 @@ function home(anim) {
   $('lvl').textContent = ml ? `Vaso ${f + 1}: ${es(Math.floor(ml % VASO / 100) / 10, 1)} de 5 L${f ? `, y ${f} ${f === 1 ? "lleno" : "llenos"}` : ""}` : 'Vaso vacío. Pulsa + para echar la primera.';
   const last = S.beers.filter(b => !b.nd).sort((a, b) => b.t - a.t)[0]; $('again').hidden = !last;
   if (last) { $('again').textContent = `Otra igual: ${kn(last.k).toLowerCase()}${last.b ? ' de ' + last.b : ''}`; $('again').onclick = () => put({ ...last, id: uid(), t: Date.now(), q: 1, r: 0, n: '' }); }
-  const wy = t.getMonth() === 0 ? y - 1 : y; $('wr0').hidden = !([0, 11].includes(t.getMonth()) && calc(wy).n); $('wr0').textContent = `Ver mi Wrapped ${wy}`; $('wr0').onclick = () => openWrap(wy);
+  const wy = t.getMonth() === 0 ? y - 1 : y; $('wr0').hidden = !([0, 11].includes(t.getMonth()) && wrapOpen(wy) && calc(wy).n); $('wr0').textContent = `Ver mi Wrapped ${wy}`; $('wr0').onclick = () => openWrap(wy);
   pourTo(ml, anim); wake();
 }
 $('per').onclick = e => { const p = e.target.dataset.p; if (p) { per = p; home(); } };
@@ -200,10 +203,12 @@ const week = c => c.d.length >= 5 && c.dated > c.n * .3; // con pocos días suel
 const dname = k => { const [y, m, d] = k.split('-').map(Number); return `${d} de ${MN[m].toLowerCase()}`; };
 function stats() {
   const c = calc(Yr); if (!c.n) { $('sbody').innerHTML = `<p class="empty">Todavía no hay cervezas en ${Yr}. Apunta la primera con el botón + y aquí irán saliendo tus cuentas.</p>`; return; }
+  const shut = !wrapOpen(Yr), n = daysTo(Yr), wait = `<div class="shut"><b>Tu Wrapped ${Yr} se abre el 25 de diciembre</b><span>${n === 1 ? 'Falta 1 día' : `Faltan ${n} días`}</span></div>`;
+  if (shut && S.hush) { $('sbody').innerHTML = `${wait}<p class="empty">Modo sorpresa activado. Tú apunta, que yo voy haciendo las cuentas: marcas, tamaños y sitios saldrán a la luz con tu Wrapped.</p><button class="btn wide out" id="peek" style="margin-top:20px">Quitar el modo sorpresa</button>`; $('peek').onclick = () => { S.hush = false; store(); render(); }; return; }
   const dd = drinkDays(c), f = [[es(c.n), 'cervezas'], [lit(c.l), 'en total'], [c.b.length, c.b.length === 1 ? 'marca distinta' : 'marcas distintas'], [c.sites.length, c.sites.length === 1 ? 'sitio' : 'sitios'], [es(c.n / daysIn(Yr) * 7, 1), 'cervezas por semana']]; f.push(dd ? [es(daysIn(Yr) - dd), 'días sin ninguna'] : [Math.round(c.l / c.n) + ' ml', 'tamaño medio']);
   const rated = c.B.filter(b => b.r && b.b), rt = {}; rated.forEach(b => (rt[b.b] ??= []).push(b.r)); const best = Object.entries(rt).map(([n, a]) => [n, a.reduce((x, y) => x + y) / a.length]).sort((a, b) => b[1] - a[1]).slice(0, 5);
-  $('sbody').innerHTML = `<button class="btn wide red" id="wr1" style="margin-top:16px">Ver mi Wrapped ${Yr}</button><div class="big">${f.map(x => fact(...x)).join('')}</div><h3>Por meses</h3>${cols(c.m, MN.map(m => m[0]))}${week(c) ? `<h3>Por día de la semana</h3>${cols(c.wd, ['L', 'M', 'X', 'J', 'V', 'S', 'D'])}` : ''}${c.b.length ? `<h3>Marcas</h3>${bars(c.b.slice(0, 8))}` : ''}<h3>Tamaños</h3>${bars(c.k.map(([k, v]) => [kn(k, v), v]))}${c.s.length ? `<h3>Sitios</h3>${bars(c.s.slice(0, 8))}` : ''}${c.w.length ? `<h3>Compañía</h3>${bars(c.w.slice(0, 5))}` : ''}${best.length ? `<h3>Mejor puntuadas</h3>${bars(best.map(([n, v]) => [n, v, es(v, 1) + ' ★']), 5)}` : ''}`;
-  $('wr1').onclick = () => openWrap(Yr);
+  $('sbody').innerHTML = `${shut ? wait : `<button class="btn wide red" id="wr1" style="margin-top:16px">Ver mi Wrapped ${Yr}</button>`}<div class="big">${f.map(x => fact(...x)).join('')}</div><h3>Por meses</h3>${cols(c.m, MN.map(m => m[0]))}${week(c) ? `<h3>Por día de la semana</h3>${cols(c.wd, ['L', 'M', 'X', 'J', 'V', 'S', 'D'])}` : ''}${c.b.length ? `<h3>Marcas</h3>${bars(c.b.slice(0, 8))}` : ''}<h3>Tamaños</h3>${bars(c.k.map(([k, v]) => [kn(k, v), v]))}${c.s.length ? `<h3>Sitios</h3>${bars(c.s.slice(0, 8))}` : ''}${c.w.length ? `<h3>Compañía</h3>${bars(c.w.slice(0, 5))}` : ''}${best.length ? `<h3>Mejor puntuadas</h3>${bars(best.map(([n, v]) => [n, v, es(v, 1) + ' ★']), 5)}` : ''}`;
+  if (!shut) $('wr1').onclick = () => openWrap(Yr);
 }
 
 /* ---------- colegas ---------- */
@@ -270,7 +275,7 @@ function slides(y) {
   return o;
 }
 const cardFacts = c => [[es(c.n), 'cervezas'], [lit(c.l), 'en total'], [MN[c.best], `mes estrella, con ${c.m[c.best]}`], [K[c.k[0][0]][1], `lo más pedido, con ${c.k[0][1]}`], ...(c.b[0] ? [[c.b[0][0], `marca del año, con ${c.b[0][1]}`]] : []), ...(c.sites.length ? [[es(c.sites.length), 'sitios']] : [[es(c.b.length), 'marcas']])];
-function openWrap(y) { if (!calc(y).n) return toast(`No hay cervezas en ${y}.`); wy = y; W = slides(y); wi = 0; $('pr').innerHTML = W.map(() => '<i></i>').join(''); $('wrap').showModal(); show(); }
+function openWrap(y) { if (!wrapOpen(y)) return toast(`Tu Wrapped ${y} se abre el 25 de diciembre.`); if (!calc(y).n) return toast(`No hay cervezas en ${y}.`); wy = y; W = slides(y); wi = 0; $('pr').innerHTML = W.map(() => '<i></i>').join(''); $('wrap').showModal(); show(); }
 function show() {
   const [cl, html] = W[wi]; $('sl').innerHTML = `<section class="${cl}">${html}</section>`; $('pr').className = cl.startsWith('k') ? 'lt' : ''; barra({ r: '#FF5636', k: '#111010', l: '#C7B2FF', g: '#D6F24B', a: '#FFB000', c: '#FBF4E4' }[cl[0]]); [...$('pr').children].forEach((x, i) => x.classList.toggle('d', i <= wi));
   $('wc').textContent = `${wi + 1} / ${W.length}`; $('wp').style.opacity = wi ? 1 : .3; $('wn').textContent = wi === W.length - 1 ? 'Cerrar' : 'Siguiente →'; if ($('img')) $('img').onclick = shareImg;
@@ -297,10 +302,11 @@ async function give(blob, name, ok) {
 /* ---------- ajustes ---------- */
 let ask = null; addEventListener('beforeinstallprompt', e => { e.preventDefault(); ask = e; });
 $('cfg').onclick = () => {
-  $('nm').value = S.me.name; const on = matchMedia('(display-mode:standalone)').matches || navigator.standalone, ios = /iPhone|iPad/.test(navigator.userAgent); $('inst').hidden = !ask || on;
+  $('hush').checked = !!S.hush; $('nm').value = S.me.name; const on = matchMedia('(display-mode:standalone)').matches || navigator.standalone, ios = /iPhone|iPad/.test(navigator.userAgent); $('inst').hidden = !ask || on;
   $('howi').textContent = on ? 'Ya la tienes instalada.' : ios ? 'En Safari, pulsa Compartir y luego «Añadir a pantalla de inicio».' : ask ? 'Se queda en tu pantalla de inicio y funciona sin conexión.' : 'En Chrome, abre el menú de los tres puntos y pulsa «Añadir a pantalla de inicio».'; $('set').showModal();
 };
 $('inst').onclick = async () => { ask.prompt(); await ask.userChoice; ask = null; $('inst').hidden = true; };
+$('hush').onchange = () => { S.hush = $('hush').checked; store(); render(); };
 $('nm').onchange = () => { S.me.name = txt($('nm').value, 24); store(); render(); };
 $('exp').onclick = () => { $('set').close(); give(new Blob([JSON.stringify({ app: 'birrometro', v: 1, ...S })], { type: 'application/json' }), `birrometro-${new Date().toISOString().slice(0, 10)}.json`, 'Copia guardada'); };
 $('imp').onclick = () => $('file').click();
