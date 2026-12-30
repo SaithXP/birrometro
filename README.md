@@ -17,6 +17,10 @@ Necesita Android 7 o posterior.
 2. Pulsa **Compartir > Añadir a pantalla de inicio**.
 3. Entra siempre desde el icono, no desde Safari: guardan las cervezas por separado.
 
+## Cada año, de cero
+
+El 1 de enero el vaso vuelve a cero. No se borra nada: los años anteriores están en el botón **Años**, junto al vaso.
+
 ## Wrapped en grupo
 
 Para verlo todos a la vez, juntos y sin internet:

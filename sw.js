@@ -1,5 +1,5 @@
 // Guarda la app en el móvil para que abra sin conexión. Primero red (así llegan las mejoras), si falla, lo guardado.
-const C = 'birrometro-3', F = ['./', 'index.html', 'styles.css', 'app.js', 'logros.js', 'juegos.js', 'sonido.js', 'sala.js', 'ronda.js', 'qr-leer.js', 'qr-crear.js', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png'];
+const C = 'birrometro-4', F = ['./', 'index.html', 'styles.css', 'app.js', 'logros.js', 'juegos.js', 'sonido.js', 'sala.js', 'ronda.js', 'qr-leer.js', 'qr-crear.js', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png'];
 self.addEventListener('install', e => e.waitUntil(caches.open(C).then(c => c.addAll(F)).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(k => Promise.all(k.filter(x => x.startsWith('birrometro-') && x !== C).map(x => caches.delete(x)))).then(() => self.clients.claim())));
 self.addEventListener('fetch', e => {

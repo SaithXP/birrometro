@@ -90,6 +90,23 @@ async function askOpen() {
     if (fresh.length) { toast(`Ya puedes ver tu Wrapped ${fresh.at(-1)}`); navigator.vibrate?.([60, 60, 60, 60, 160]); }
   } catch { asked = 0; }
 }
+/* el Wrapped que toca enseñar: el de este año si está abierto; en enero y febrero, el del año pasado */
+const wyear = () => { const y = now(), w = wrapOpen(y) ? y : new Date().getMonth() < 2 ? y - 1 : 0; return w && wrapOpen(w) && calc(w).n ? w : 0; };
+
+/* ---------- cambio de año ---------- */
+/* No se borra nada: el vaso cuenta solo el año en curso y los anteriores se quedan guardados */
+const past = () => [...new Set(S.beers.map(b => new Date(b.t).getFullYear()))].filter(y => y < now()).sort((a, b) => b - a);
+function newYear() {
+  const y = now(); if (!S.yr) { S.yr = S.beers.some(b => new Date(b.t).getFullYear() >= y) ? y : past()[0] ?? y; store(); } if (S.yr === y) return; if (document.querySelector('dialog[open]')) return; // con algo abierto, espera
+  const old = S.yr, c = calc(old); S.yr = y; Yr = y; mon = new Date().getMonth(); day = 0; lastMl = yearMl(); store(); go('home'); if (y < old || !c.n) return;
+  $('nyt').textContent = `¡Feliz ${y}!`; $('nyp').textContent = `El vaso vuelve a cero. Tu ${old} queda guardado: ${cer(c.n)}, ${lit(c.l)}.`; $('nyb').textContent = `Empezar ${y}`; $('nys').textContent = `Ver mi ${old}`; $('nys').onclick = () => { $('ny').close(); seeYear(old); }; $('ny').showModal();
+}
+function seeYear(y) { const c = calc(y); go('cal'); Yr = y; day = 0; mon = Math.max(0, c.m.findLastIndex ? c.m.findLastIndex(v => v) : 11 - [...c.m].reverse().findIndex(v => v)); render(); $('cal').scrollTop = 0; }
+function openYears() {
+  const Y = [now(), ...past()], C = Y.map(calc), mx = Math.max(1, ...C.map(c => c.n));
+  $('ysl').innerHTML = Y.map((y, i) => `<button data-y="${y}">${mini(C[i].n / mx * .92)}<span><b>${y}</b><small>${C[i].n ? `${cer(C[i].n)}, ${lit(C[i].l)}` : 'Ninguna todavía'}${i ? '' : '. En curso'}</small></span><strong aria-hidden="true">›</strong></button>`).join('');
+  $('ysl').onclick = e => { const b = e.target.closest('[data-y]'); if (b) { $('ys').close(); seeYear(+b.dataset.y); } }; $('ys').showModal();
+}
 let Yr = now(), mon = new Date().getMonth(), day = 0, per = 'y', tab = 'home', metric = 'c', rival = '';
 const years = () => { const a = new Set([now(), ...S.beers.map(b => new Date(b.t).getFullYear())]); for (const p of Object.values(S.pals)) p.ys.forEach(x => a.add(x.y)); return [...a].sort(); };
 
@@ -177,7 +194,7 @@ function home(anim) {
   $('lvl').textContent = ml ? `Vaso ${f + 1}: ${es(Math.floor(ml % VASO / 100) / 10, 1)} de 5 L${f ? `, y ${f} ${f === 1 ? "lleno" : "llenos"}` : ""}` : 'Vaso vacío. Pulsa + para echar la primera.';
   const fav = usual(); $('fav').hidden = !fav.length; $('fav').innerHTML = fav.map((b, i) => `<button data-i="${i}" aria-label="Apuntar ${esc(kn(b.k).toLowerCase())}${b.b ? ' de ' + esc(b.b) : ''}">${draw(b.k)}<span><b>${esc(b.b || kn(b.k))}</b>${b.b ? kn(b.k) : 'Sin marca'}</span></button>`).join('');
   $('fav').onclick = e => { const x = fav[e.target.closest('[data-i]')?.dataset.i]; if (x) { const h = here(); put({ id: uid(), t: Date.now(), q: 1, k: x.k, ml: x.ml, b: x.b, ...h, n: '', r: 0, p: price(x.k, x.ml, x.b, h.s) }); } };
-  const wy = wrapOpen(y) ? y : t.getMonth() < 2 ? y - 1 : 0; $('wr0').hidden = !(wy && wrapOpen(wy) && calc(wy).n); $('wr0').textContent = `Ver mi Wrapped ${wy}`; $('wr0').onclick = () => openWrap(wy); $('upd').hidden = !newer;
+  const wy = wyear(); $('wr0').hidden = !wy; $('ybt').hidden = !past().length; $('wr0').textContent = `Ver mi Wrapped ${wy}`; $('wr0').onclick = () => openWrap(wy); $('upd').hidden = !newer;
   if (!anim || calm) G.num = G.label; else G.pop = 1;
   pourTo(ml, anim); wake();
 }
@@ -289,9 +306,9 @@ function awards(B) {
 function pals() {
   const B = board(Yr), others = B.slice(1), all = Object.entries(S.pals), P = $('pbody');
   if (!all.some(([i]) => i === rival) || !others.some(x => x.id === rival)) rival = others[0]?.id || '';
-  const gr = S.group?.P?.length ? S.group : null;
-  P.innerHTML = `<section class="gcard"><h2>Wrapped en grupo</h2><p>${wrapOpen(Yr) ? 'Juntaos, cread una sala y vedlo todos a la vez. Sin internet, con la cámara.' : `El de ${Yr} aún no está abierto. Cuando lo esté, podréis verlo todos a la vez.`}</p><div class="row">${wrapOpen(Yr) ? '<button class="btn amb" id="mkr">Crear sala</button>' : ''}<button class="btn cre" id="jnr">Unirme a una sala</button></div>${gr ? `<button class="lnk" id="agr">Volver a ver el de la barra ${gr.y}</button>` : ''}</section><h3>Vuestra clasificación</h3><div class="row"><button class="btn" id="send">Pasar mis datos</button><button class="btn out" id="addp">Añadir colega</button></div>` + (others.length ? `<div class="seg" id="met" role="group" aria-label="Ordenar por">${Object.entries(MET).map(([k, m]) => `<button data-k="${k}" aria-pressed="${k === metric}">${m[0]}</button>`).join('')}</div>${rank(B, metric)}<h3>Cara a cara</h3>${others.length > 1 ? `<div class="pal chips" style="flex-wrap:nowrap" id="riv">${others.map(x => `<button data-id="${x.id}" aria-pressed="${x.id === rival}">${esc(x.name)}</button>`).join('')}</div>` : ''}${duel(B[0], others.find(x => x.id === rival))}<h3>Premios de la barra</h3><div class="big">${awards(B)}</div>` : `<p class="empty">${all.length ? `Ningún colega te ha pasado datos de ${Yr}.` : 'Aquí sale la clasificación con tus colegas.'}</p><p>Mandaos los datos por WhatsApp: tú les pasas los tuyos, ellos te pasan los suyos y cada uno los añade aquí. Van los totales por mes, marca y tamaño. Los nombres de tus sitios no se envían.</p>`) + (all.length ? `<h3>En tu barra</h3>${all.map(([id, p]) => `<button class="it" data-rm="${id}" style="grid-template-columns:1fr auto"><span><b>${esc(p.name)}</b><small>Datos del ${new Date(p.at).toLocaleDateString('es-ES', { day: 'numeric', month: 'long' })}</small></span><small><u>Quitar</u></small></button>`).join('')}` : '');
-  if ($('mkr')) $('mkr').onclick = () => hostRoom(Yr); $('jnr').onclick = joinRoom; if (gr) $('agr').onclick = () => play(gr.y, gr.P);
+  const gr = S.group?.P?.length ? S.group : null, gy = wrapOpen(Yr) ? Yr : Yr === now() ? wyear() : 0;
+  P.innerHTML = `<section class="gcard"><h2>Wrapped en grupo</h2><p>${gy ? `Juntaos, cread una sala y ved vuestro ${gy} todos a la vez. Sin internet, con la cámara.` : `El de ${Yr} aún no está abierto. Cuando lo esté, podréis verlo todos a la vez.`}</p><div class="row">${gy ? '<button class="btn amb" id="mkr">Crear sala</button>' : ''}<button class="btn cre" id="jnr">Unirme a una sala</button></div>${gr ? `<button class="lnk" id="agr">Volver a ver el de la barra ${gr.y}</button>` : ''}</section><h3>Vuestra clasificación</h3><div class="row"><button class="btn" id="send">Pasar mis datos</button><button class="btn out" id="addp">Añadir colega</button></div>` + (others.length ? `<div class="seg" id="met" role="group" aria-label="Ordenar por">${Object.entries(MET).map(([k, m]) => `<button data-k="${k}" aria-pressed="${k === metric}">${m[0]}</button>`).join('')}</div>${rank(B, metric)}<h3>Cara a cara</h3>${others.length > 1 ? `<div class="pal chips" style="flex-wrap:nowrap" id="riv">${others.map(x => `<button data-id="${x.id}" aria-pressed="${x.id === rival}">${esc(x.name)}</button>`).join('')}</div>` : ''}${duel(B[0], others.find(x => x.id === rival))}<h3>Premios de la barra</h3><div class="big">${awards(B)}</div>` : `<p class="empty">${all.length ? `Ningún colega te ha pasado datos de ${Yr}.` : 'Aquí sale la clasificación con tus colegas.'}</p><p>Mandaos los datos por WhatsApp: tú les pasas los tuyos, ellos te pasan los suyos y cada uno los añade aquí. Van los totales por mes, marca y tamaño. Los nombres de tus sitios no se envían.</p>`) + (all.length ? `<h3>En tu barra</h3>${all.map(([id, p]) => `<button class="it" data-rm="${id}" style="grid-template-columns:1fr auto"><span><b>${esc(p.name)}</b><small>Datos del ${new Date(p.at).toLocaleDateString('es-ES', { day: 'numeric', month: 'long' })}</small></span><small><u>Quitar</u></small></button>`).join('')}` : '');
+  if ($('mkr')) $('mkr').onclick = () => hostRoom(gy); $('jnr').onclick = joinRoom; if (gr) $('agr').onclick = () => play(gr.y, gr.P);
   $('send').onclick = send; $('addp').onclick = () => { $('pt').value = ''; $('pe').textContent = ''; $('paste').showModal(); };
   if ($('met')) $('met').onclick = e => { if (e.target.dataset.k) { metric = e.target.dataset.k; pals(); } }; if ($('riv')) $('riv').onclick = e => { if (e.target.dataset.id) { rival = e.target.dataset.id; pals(); } };
   $$('[data-rm]', P).forEach(b => b.onclick = () => { const id = b.dataset.rm, o = S.pals[id]; delete S.pals[id]; store(); pals(); toast(`${o.name} ya no está en tu barra`, () => { S.pals[id] = o; store(); pals(); }); });
@@ -409,10 +426,11 @@ function render(anim) {
   const Y = years(); $$('.yr').forEach(e => { const i = Y.indexOf(Yr); e.innerHTML = `<button aria-label="Año anterior"${i > 0 ? '' : ' disabled'}>‹</button>${Yr}<button aria-label="Año siguiente"${i < Y.length - 1 ? '' : ' disabled'}>›</button>`; e.firstElementChild.onclick = () => { Yr = Y[i - 1]; day = 0; render(); }; e.lastElementChild.onclick = () => { Yr = Y[i + 1]; day = 0; render(); }; });
   ({ home: () => home(anim), cal, stats, pals })[tab]();
 }
-function go(t, anim) { tab = t; for (const k in BG) $(k).hidden = k !== t; $$('nav [data-t]').forEach(b => b.dataset.t === t ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current')); barra(BG[t]); if (t !== 'home') $(t).scrollTop = 0; render(anim); }
+function go(t, anim) { tab = t; if (t === 'home') Yr = now(); for (const k in BG) $(k).hidden = k !== t; $$('nav [data-t]').forEach(b => b.dataset.t === t ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current')); barra(BG[t]); if (t !== 'home') $(t).scrollTop = 0; render(anim); }
 $$('nav [data-t]').forEach(b => b.onclick = () => go(b.dataset.t));
-document.addEventListener('visibilitychange', () => { if (!document.hidden) { recoger(); render(); askOpen(); } }); $('upd').onclick = () => APP.actualizar();
+document.addEventListener('visibilitychange', () => { if (!document.hidden) { recoger(); render(); newYear(); askOpen(); } }); $('upd').onclick = () => APP.actualizar();
 
+$('ybt').onclick = openYears; setInterval(newYear, 20000);
 lastMl = yearMl(); go('home'); if (!S.me.name) { store(); $('hi').showModal(); }
 askOpen();
 navigator.storage?.persist?.().catch(() => { });
