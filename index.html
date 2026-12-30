@@ -51,7 +51,8 @@
 </nav>
 
 <dialog id="add" class="sheet"><form method="dialog" id="af">
-  <div class="top"><h2 id="at">¿Qué ha caído?</h2><button type="button" class="ico" data-x aria-label="Cerrar">✕</button></div>
+  <div class="top"><h2 id="at">¿Qué ha caído?</h2><div class="hd"><button type="button" class="rbt" id="phn"><svg viewBox="0 0 24 24"><path d="M4 8h3.500L9 5h6l1.500 3H20v11H4z"/><circle cx="12" cy="13" r="3.400"/></svg>Foto</button><button type="button" class="ico" data-x aria-label="Cerrar">✕</button></div></div>
+  <div class="phb" id="phb" hidden><img id="phi" alt="Foto de esta cerveza"><button type="button" class="ico" id="phx" aria-label="Quitar la foto">✕</button></div><input type="file" id="phf" accept="image/*" hidden>
   <div class="kinds" id="kinds" role="group" aria-label="Tipo de cerveza"></div><button type="button" class="lnk" id="allk">Más tipos</button>
   <span class="lab">Marca</span><input id="fb" aria-label="Marca" autocomplete="off" maxlength="40" enterkeyhint="done" placeholder="Escribe la marca"><div class="chips wr" id="cb" role="group" aria-label="Tus marcas"></div>
   <span class="lab">Sitio</span><input id="fs" aria-label="Sitio" autocomplete="off" maxlength="50" enterkeyhint="done" placeholder="¿En qué bar?"><div class="chips wr" id="cs" role="group" aria-label="Tus sitios"></div>
@@ -72,6 +73,7 @@
   <div id="insta"><h3>Instalar en el móvil</h3><p id="howi"></p><button class="btn wide" id="inst" hidden>Instalar Birrómetro</button></div>
   <h3>Modo sorpresa</h3><label class="sw"><input type="checkbox" id="hush"><span>Esconder mis estadísticas hasta que se abra el Wrapped</span></label>
   <h3>Copia de seguridad</h3><p>Tus cervezas están solo en este móvil. Guarda el archivo donde quieras y cárgalo en otro Birrómetro, sea Android o iPhone. <b id="bakd"></b></p>
+  <label class="sw" id="cpl" hidden><input type="checkbox" id="cph" checked><span id="cpn"></span></label>
   <button class="btn wide" id="snd" hidden>Enviar copia</button><div class="row"><button class="btn" id="exp">Guardar copia</button><button class="btn out" id="imp">Cargar copia</button></div>
   <div id="wgt" hidden><h3>Widget</h3><p>Apunta las de siempre desde la pantalla de inicio, sin abrir la app.</p><button class="btn wide" id="wgo">Poner el widget</button></div>
   <input type="file" id="file" accept=".json,application/json" hidden>
@@ -93,11 +95,13 @@
 
 <dialog id="room" class="sheet"><div class="top"><h2 id="rt"></h2><button type="button" class="ico" data-x aria-label="Salir de la sala">✕</button></div><div id="rb"></div></dialog>
 
+<dialog id="see" aria-label="Foto"><img id="sei" alt="Foto de la cerveza"><button class="ico" aria-label="Cerrar">✕</button></dialog>
+
 <dialog id="wrap" aria-label="Wrapped"><div id="pr" aria-hidden="true"></div><button class="ico" id="wa"></button><button class="ico" id="wx" aria-label="Cerrar el Wrapped">✕</button><div id="sl" aria-live="polite"></div>
   <div class="ctl"><button id="wp" aria-label="Anterior">←</button><output id="wc"></output><button id="wn">Siguiente →</button></div></dialog>
 
-<div id="toast" role="status" hidden><span></span><button hidden>Deshacer</button></div>
+<div id="toast" role="status" popover="manual" hidden><span></span><button hidden>Deshacer</button></div>
 <script src="qr-leer.js"></script><script src="qr-crear.js"></script>
-<script src="app.js"></script><script src="logros.js"></script><script src="juegos.js"></script><script src="sonido.js"></script><script src="sala.js"></script><script src="ronda.js"></script>
+<script src="app.js"></script><script src="logros.js"></script><script src="juegos.js"></script><script src="sonido.js"></script><script src="sala.js"></script><script src="ronda.js"></script><script src="fotos.js"></script>
 <script>foto(); recoger(); newYear();</script>
 </body></html>

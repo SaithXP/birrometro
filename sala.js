@@ -16,12 +16,12 @@ let cam = null; const stopCam = () => { if (cam) { cam.dead = true; cam.stream?.
 async function scan(video, on) {
   stopCam(); const me = cam = { dead: false };
   if (!navigator.mediaDevices?.getUserMedia) throw 'Este móvil no deja usar la cámara desde la app.';
-  let st; try { st = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: 'environment', width: { ideal: 1280 }, height: { ideal: 720 } } }); }
-  catch (e) { throw e.name === 'NotAllowedError' ? 'Necesito la cámara para leer los códigos. Dale permiso en los ajustes del móvil y vuelve a entrar.' : 'No he podido abrir la cámara. Cierra otras apps que la estén usando y prueba otra vez.'; }
+  let st; try { st = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: 'environment', width: { ideal: on ? 1280 : 1920 }, height: { ideal: on ? 720 : 1080 } } }); }
+  catch (e) { throw e.name === 'NotAllowedError' ? 'Necesito permiso para usar la cámara. Dáselo en los ajustes del móvil y vuelve a entrar.' : 'No he podido abrir la cámara. Cierra otras apps que la estén usando y prueba otra vez.'; }
   if (me.dead) return st.getTracks().forEach(t => t.stop()); me.stream = st; video.srcObject = st; await video.play().catch(() => { });
   const c = document.createElement('canvas'), g = c.getContext('2d', { willReadFrequently: true });
   (function look() {
-    if (me.dead) return; const w = video.videoWidth, h = video.videoHeight;
+    if (me.dead || !on) return; const w = video.videoWidth, h = video.videoHeight;
     if (w) { const s = Math.min(w, h), d = Math.min(s, 640); if (c.width !== d) c.width = c.height = d; g.drawImage(video, (w - s) / 2, (h - s) / 2, s, s, 0, 0, d, d); const r = jsQR(g.getImageData(0, 0, d, d).data, d, d, { inversionAttempts: 'dontInvert' }); if (r?.data) on(r.data); }
     setTimeout(look, 60);
   })();
@@ -79,7 +79,7 @@ function joinRoom() {
     });
   };
 }
-$('room').addEventListener('close', () => { stopCam(); RM = null; if (!$('wrap').open) awake(false); });
+onClose('room', () => { stopCam(); RM = null; if (!$('wrap').open) awake(false); });
 
 /* ---------- el show ---------- */
 let SY = null;
@@ -93,7 +93,7 @@ function beat() {
   if (!SY || !$('wrap').open) return; const t = (Date.now() - SY.start) / 1000, last = W.length - 1; let i = SY.ends.findIndex(e => t < e); if (i < 0) i = last;
   if (i !== wi) { wi = i; show(); } const left = SY.ends[i] - t; if (left < 6.9 && SY.roll !== i && document.querySelector('#sl .qz') && left > 5) { SY.roll = i; fx('roll'); } if (left < 4.500 && i < last) reveal(); if (i >= last) { SY = null; $('wrap').classList.remove('sync'); return; } setTimeout(beat, 100);
 }
-$('wrap').addEventListener('close', () => { SY = null; $('wrap').classList.remove('sync'); awake(false); });
+onClose('wrap', () => { SY = null; $('wrap').classList.remove('sync'); awake(false); });
 
 const cosine = (a, b) => { let d = 0, x = 0, y = 0; for (let i = 0; i < a.length; i++) { d += a[i] * b[i]; x += a[i] ** 2; y += b[i] ** 2; } return x && y ? d / Math.sqrt(x * y) : 0; };
 const alike = (a, b) => { const B = [...new Set([...a.b, ...b.b].map(x => x[0]))], v = p => B.map(n => p.b.find(x => x[0] === n)?.[1] || 0); return .5 * cosine(a.m, b.m) + .5 * cosine(v(a), v(b)); };

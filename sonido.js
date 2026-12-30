@@ -39,5 +39,5 @@ function music(on) {
 const ICON = m => `<svg viewBox="0 0 24 24"><path d="M4 9.500v5h3.500L12 19V5L7.500 9.500z"/>${m ? '<path d="M16 9.500l5 5M21 9.500l-5 5"/>' : '<path d="M15.500 9a4.500 4.500 0 010 6M18.500 6.500a8 8 0 010 11"/>'}</svg>`;
 const paintMute = () => { $('wa').innerHTML = ICON(S.mute); $('wa').setAttribute('aria-label', S.mute ? 'Poner sonido' : 'Quitar sonido'); };
 $('wa').onclick = () => { S.mute = !S.mute; store(); prime(); paintMute(); }; paintMute();
-$('wrap').addEventListener('close', () => { music(false); AU.c?.suspend?.().catch?.(() => { }); });
+onClose('wrap', () => { music(false); AU.c?.suspend?.().catch?.(() => { }); });
 document.addEventListener('visibilitychange', () => { if (AU.c && $('wrap').open) (document.hidden ? AU.c.suspend() : AU.c.resume()).catch?.(() => { }); });

@@ -41,14 +41,14 @@ const BRANDS = ['Mahou', 'Estrella Galicia', 'Cruzcampo', 'San Miguel', 'Estrell
 /* ---------- datos guardados ---------- */
 const KEY = 'birrometro';
 let S = { me: { id: uid(), name: '' }, beers: [], pals: {}, sites: {} };
-try { const s = JSON.parse(localStorage.getItem(KEY)); if (s?.me) S = { ...S, ...s }; } catch { }
+let SANE = false; try { const s = JSON.parse(localStorage.getItem(KEY)); if (s?.me) { S = { ...S, ...s }; SANE = Array.isArray(S.beers); } } catch { }
 const store = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); foto(); return true; } catch { toast('No queda sitio para guardar. Haz una copia desde Ajustes.'); return false; } };
 const txt = (v, n) => typeof v === 'string' ? v.trim().slice(0, n) : '';
 const num = (v, a, b, d = 0) => { v = Math.round(Number(v)); return Number.isFinite(v) ? Math.min(b, Math.max(a, v)) : d; };
 const cleanBeer = b => {
   if (!b || typeof b !== 'object' || !Number.isFinite(b.t) || Math.abs(b.t) > 8e14) return null;
   const k = Object.hasOwn(K, b.k) ? b.k : 'otra';
-  return { id: txt(b.id, 40) || uid(), t: b.t, q: num(b.q, 1, 99, 1), k, ml: num(b.ml, 50, 5000, K[k][2]), b: txt(b.b, 40), s: txt(b.s, 50), w: txt(b.w, 60), n: txt(b.n, 100), r: num(b.r, 0, 5), p: num(b.p, 0, 1e5), ...(Number.isFinite(b.pg) ? { pg: num(b.pg, 0, 1e7) } : {}), ...(b.g ? { g: txt(b.g, 12) } : {}), ...(b.nd ? { nd: 1 } : {}) };
+  return { id: txt(b.id, 40) || uid(), t: b.t, q: num(b.q, 1, 99, 1), k, ml: num(b.ml, 50, 5000, K[k][2]), b: txt(b.b, 40), s: txt(b.s, 50), w: txt(b.w, 60), n: txt(b.n, 100), r: num(b.r, 0, 5), p: num(b.p, 0, 1e5), ...(Number.isFinite(b.pg) ? { pg: num(b.pg, 0, 1e7) } : {}), ...(b.g ? { g: txt(b.g, 12) } : {}), ...(b.f ? { f: 1 } : {}), ...(b.nd ? { nd: 1 } : {}) };
 };
 
 /* ---------- widget de Android ---------- */
@@ -110,8 +110,14 @@ function openYears() {
 let Yr = now(), mon = new Date().getMonth(), day = 0, per = 'y', tab = 'home', metric = 'c', rival = '';
 const years = () => { const a = new Set([now(), ...S.beers.map(b => new Date(b.t).getFullYear())]); for (const p of Object.values(S.pals)) p.ys.forEach(x => a.add(x.y)); return [...a].sort(); };
 
+/* Al cerrar una ventana se limpia en el acto: el aviso del navegador puede llegar casi un segundo después, con la música aún sonando */
+function onClose(id, f) {
+  const d = $(id), run = d.end ??= []; run.push(f); if (run.length > 1) return; const c = d.close.bind(d), all = () => run.forEach(x => x());
+  d.close = () => { if (d.open) { c(); all(); } }; d.addEventListener('close', () => { if (!d.open) all(); });
+}
+
 /* ---------- aviso ---------- */
-let tt; function toast(m, undo) { const T = $('toast'), b = T.lastElementChild; T.firstElementChild.textContent = m; b.hidden = !undo; b.onclick = () => { T.hidden = true; undo?.(); }; T.hidden = false; clearTimeout(tt); tt = setTimeout(() => T.hidden = true, undo ? 6000 : 4000); }
+let tt; function toast(m, undo) { const T = $('toast'), b = T.lastElementChild; T.firstElementChild.textContent = m; b.hidden = !undo; b.onclick = () => { T.hidden = true; undo?.(); }; T.hidden = false; try { T.hidePopover(); T.showPopover(); } catch { } clearTimeout(tt); tt = setTimeout(() => T.hidden = true, undo ? 6000 : 4000); }
 
 /* ---------- el vaso ---------- */
 const G = { N: 36, h: new Float32Array(36), v: new Float32Array(36), lv: 0, to: 0, pour: 0, bub: [], drop: [], label: 0, num: 0, pop: 0, run: 0, t: 0 };
@@ -230,7 +236,7 @@ function openAdd(old, t) {
   $('at').textContent = old ? 'Cambiar apunte' : '¿Qué ha caído?'; $('fb').value = E.b; $('fs').value = E.s; $('fw').value = E.w; $('fn').value = E.n; $('fm').value = E.ml; $('ft').value = E.t0 = local(E.t); $('del').hidden = !old; $('more').open = !!old || !!t;
   E.bs = [...new Set([...recent('b'), ...BRANDS])]; E.ss = [...new Set([...recent('s'), ...Object.values(S.sites).flat()])];
   const used = {}; S.beers.forEach(b => used[b.k] = (used[b.k] || 0) + b.q); E.order = ['tercio', 'cana', 'doble', 'botellin', 'lata', 'jarra', 'copa', 'pinta', 'litrona', 'yonkilata', 'otra'].map((k, i) => [k, i]).sort((a, b) => (used[b[0]] || 0) - (used[a[0]] || 0) || a[1] - b[1]).map(x => x[0]);
-  E.all = false; E.free = { b: false, s: !E.ss.length }; form(); picks(); $('add').showModal(); $('add').scrollTop = 0; document.activeElement?.blur();
+  E.all = false; E.free = { b: false, s: !E.ss.length }; form(); picks(); paintPh(); $('add').showModal(); $('add').scrollTop = 0; document.activeElement?.blur();
 }
 $('fb').oninput = $('fs').oninput = picks; $('allk').onclick = () => { E.all = true; form(); };
 $('fb').onkeydown = $('fs').onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); e.target.blur(); } };
@@ -239,15 +245,15 @@ $('stars').onclick = e => { const r = +e.target.dataset.r; if (r) { E.r = E.r ==
 $('qm').onclick = () => { E.q = Math.max(1, E.q - 1); form(); }; $('qp').onclick = () => { E.q = Math.min(99, E.q + 1); form(); };
 $('af').onsubmit = () => {
   const same = (v, a) => a.find(x => x.toLowerCase() === v.trim().toLowerCase()) || v, moved = $('ft').value !== E.t0;
-  const b = cleanBeer({ ...E, b: same($('fb').value, E.bs), s: same($('fs').value, E.ss), w: $('fw').value, n: $('fn').value, ml: +$('fm').value || K[E.k][2], p: cents($('fp').value), pg: $('finv').checked ? 0 : E.pg > 0 ? E.pg : undefined, t: moved && $('ft').value ? +new Date($('ft').value) : E.t, nd: E.nd && !moved });
-  if (!b) return; if (E.old) { S.beers = S.beers.map(x => x.id === b.id ? b : x); store(); render(); toast('Cambiado'); } else put(b);
+  const b = cleanBeer({ ...E, b: same($('fb').value, E.bs), s: same($('fs').value, E.ss), w: $('fw').value, n: $('fn').value, ml: +$('fm').value || K[E.k][2], p: cents($('fp').value), pg: $('finv').checked ? 0 : E.pg > 0 ? E.pg : undefined, t: moved && $('ft').value ? +new Date($('ft').value) : E.t, nd: E.nd && !moved, f: E.ph ? 1 : E.ph === null ? 0 : E.f });
+  if (!b) return; if (E.ph) fsave(b.id, E.ph); if (E.old) { S.beers = S.beers.map(x => x.id === b.id ? b : x); store(); render(); toast('Cambiado'); } else put(b);
 };
 $('del').onclick = () => { const o = E.old; S.beers = S.beers.filter(x => x.id !== o.id); store(); $('add').close(); render(); toast('Apunte borrado', () => { S.beers.push(o); store(); render(); }); };
 $('plus').onclick = () => openAdd(null, tab === 'cal' && day ? +new Date(Yr, mon, day, 21) : 0);
 
 /* ---------- meses y días ---------- */
 const mini = f => `<svg viewBox="0 0 38 42" aria-hidden="true"><path d="M28 13h7v17h-8" fill="none" stroke="currentColor" stroke-width="3"/><path d="M4 4h24l-2 35H6z" fill="#FBF4E4"/>${f ? `<path d="M${4 + 2 * (1 - f)} ${39 - 35 * f}h${20 + 4 * f}L26 39H6z" fill="#FFB000"/>` : ''}<path d="M4 4h24l-2 35H6z" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/></svg>`;
-const item = b => `<button class="it" data-id="${esc(b.id)}">${draw(b.k)}<span><b>${esc(b.b || 'Sin marca')}</b><small>${[kn(b.k, b.q) + (b.ml !== K[b.k][2] ? ` de ${b.ml} ml` : ''), b.s, b.w && 'con ' + b.w, b.pg === 0 ? 'invitada' : spent(b) ? eur(spent(b)) : '', b.n, b.r && '★'.repeat(b.r)].filter(Boolean).map(esc).join(' · ')}</small></span><strong>${b.q}</strong></button>`;
+const item = b => `<button class="it" data-id="${esc(b.id)}">${b.f ? fimg(b, 'th') : draw(b.k)}<span><b>${esc(b.b || 'Sin marca')}</b><small>${[kn(b.k, b.q) + (b.ml !== K[b.k][2] ? ` de ${b.ml} ml` : ''), b.s, b.w && 'con ' + b.w, b.pg === 0 ? 'invitada' : spent(b) ? eur(spent(b)) : '', b.n, b.r && '★'.repeat(b.r)].filter(Boolean).map(esc).join(' · ')}</small></span><strong>${b.q}</strong></button>`;
 function cal() {
   const c = calc(Yr), mx = Math.max(1, ...c.m);
   $('months').innerHTML = c.m.map((v, i) => `<button data-m="${i}" aria-pressed="${i === mon}" aria-label="${MN[i]}: ${cer(v)}">${mini(v / mx * .92)}<b>${v}</b>${MN[i].slice(0, 3)}</button>`).join('');
@@ -256,7 +262,7 @@ function cal() {
   $('mtit').textContent = MN[mon]; $('msub').textContent = B.length ? `${cer(c.m[mon])}, ${lit(ml)}` : 'Ni una cerveza apuntada.';
   $('days').innerHTML = ['L', 'M', 'X', 'J', 'V', 'S', 'D'].map((d, i) => `<span${i ? '' : ''}>${d}</span>`).join('') + Array.from({ length: nd }, (_, i) => { const n = q(D[i + 1]); return `<button data-d="${i + 1}" aria-pressed="${day === i + 1}" aria-label="${i + 1} de ${MN[mon].toLowerCase()}: ${cer(n)}"${i ? '' : ` style="grid-column:${off + 1}"`}>${n ? `<i style="height:${25 + 60 * n / md}%"></i>` : ''}<b${n ? '' : ' style="font-weight:600"'}>${i + 1}</b></button>`; }).join('');
   const ds = Object.keys(D).map(Number).filter(d => !day || d === day).sort((a, b) => b - a), loose = day ? [] : B.filter(b => b.nd);
-  $('list').innerHTML = ds.map(d => `<p class="dh">${WD[(new Date(Yr, mon, d).getDay() + 6) % 7]} ${d}: ${cer(q(D[d]))}</p>${D[d].sort((a, b) => b.t - a.t).map(item).join('')}`).join('') + (loose.length ? `<p class="dh">Sin día exacto</p>${loose.map(item).join('')}` : '') + (day && !D[day] ? '<p class="dh">Ese día, nada. Pulsa + para apuntar una.</p>' : '');
+  $('list').innerHTML = ds.map(d => `<p class="dh">${WD[(new Date(Yr, mon, d).getDay() + 6) % 7]} ${d}: ${cer(q(D[d]))}</p>${D[d].sort((a, b) => b.t - a.t).map(item).join('')}`).join('') + (loose.length ? `<p class="dh">Sin día exacto</p>${loose.map(item).join('')}` : '') + (day && !D[day] ? '<p class="dh">Ese día, nada. Pulsa + para apuntar una.</p>' : ''); hydrate($('list'));
 }
 $('months').onclick = e => { const b = e.target.closest('[data-m]'); if (b) { mon = +b.dataset.m; day = 0; cal(); } };
 $('days').onclick = e => { const b = e.target.closest('[data-d]'); if (b) { day = day === +b.dataset.d ? 0 : +b.dataset.d; cal(); } };
@@ -278,7 +284,9 @@ function stats() {
   if (shut && S.hush) { $('sbody').innerHTML = `<p class="empty">Modo sorpresa activado. Tú apunta, que yo voy haciendo las cuentas. Tus marcas, tamaños y sitios saldrán cuando se abra el Wrapped.</p><button class="btn wide out" id="peek" style="margin-top:20px">Quitar el modo sorpresa</button>`; $('peek').onclick = () => { S.hush = false; store(); render(); }; return; }
   const dd = drinkDays(c), f = [[es(c.n), 'cervezas'], [lit(c.l), 'en total'], [c.b.length, c.b.length === 1 ? 'marca distinta' : 'marcas distintas'], [c.sites.length, c.sites.length === 1 ? 'sitio' : 'sitios'], [es(c.n / daysIn(Yr) * 7, 1), 'cervezas por semana']]; f.push(dd ? [es(daysIn(Yr) - dd), 'días sin ninguna'] : [Math.round(c.l / c.n) + ' ml', 'tamaño medio']);
   const rated = c.B.filter(b => b.r && b.b), rt = {}; rated.forEach(b => (rt[b.b] ??= []).push(b.r)); const best = Object.entries(rt).map(([n, a]) => [n, a.reduce((x, y) => x + y) / a.length]).sort((a, b) => b[1] - a[1]).slice(0, 5);
-  $('sbody').innerHTML = `${shut ? '' : `<button class="btn wide red" id="wr1" style="margin-top:16px">Ver mi Wrapped ${Yr}</button>`}<div class="big">${f.map(x => fact(...x)).join('')}</div><h3>Por meses</h3>${cols(c.m, MN.map(m => m[0]))}${week(c) ? `<h3>Por día de la semana</h3>${cols(c.wd, ['L', 'M', 'X', 'J', 'V', 'S', 'D'])}` : ''}${c.b.length ? `<h3>Marcas</h3>${bars(c.b.slice(0, 8))}` : ''}<h3>Tamaños</h3>${bars(c.k.map(([k, v]) => [kn(k, v), v]))}${c.s.length ? `<h3>Sitios</h3>${bars(c.s.slice(0, 8))}` : ''}${c.w.length ? `<h3>Compañía</h3>${bars(c.w.slice(0, 5))}` : ''}${best.length ? `<h3>Mejor puntuadas</h3>${bars(best.map(([n, v]) => [n, v, es(v, 1) + ' ★']), 5)}` : ''}${moneyHtml(c)}`;
+  const ph = c.B.filter(b => b.f).sort((a, b) => b.t - a.t);
+  $('sbody').innerHTML = `${shut ? '' : `<button class="btn wide red" id="wr1" style="margin-top:16px">Ver mi Wrapped ${Yr}</button>`}<div class="big">${f.map(x => fact(...x)).join('')}</div>${ph.length ? `<h3>Fotos</h3><div class="phs">${ph.slice(0, 9).map(b => `<button data-id="${esc(b.id)}">${fimg(b, '')}</button>`).join('')}</div>${ph.length > 9 ? `<p>Las 9 últimas de ${ph.length}. El resto, en Meses.</p>` : ''}` : ''}<h3>Por meses</h3>${cols(c.m, MN.map(m => m[0]))}${week(c) ? `<h3>Por día de la semana</h3>${cols(c.wd, ['L', 'M', 'X', 'J', 'V', 'S', 'D'])}` : ''}${c.b.length ? `<h3>Marcas</h3>${bars(c.b.slice(0, 8))}` : ''}<h3>Tamaños</h3>${bars(c.k.map(([k, v]) => [kn(k, v), v]))}${c.s.length ? `<h3>Sitios</h3>${bars(c.s.slice(0, 8))}` : ''}${c.w.length ? `<h3>Compañía</h3>${bars(c.w.slice(0, 5))}` : ''}${best.length ? `<h3>Mejor puntuadas</h3>${bars(best.map(([n, v]) => [n, v, es(v, 1) + ' ★']), 5)}` : ''}${moneyHtml(c)}`;
+  hydrate($('sbody')); const pg = $('sbody').querySelector('.phs'); if (pg) pg.onclick = e => { const b = e.target.closest('[data-id]'); if (b) openAdd(S.beers.find(x => x.id === b.dataset.id)); };
   if (!shut) $('wr1').onclick = () => openWrap(Yr);
 }
 
@@ -346,6 +354,7 @@ function slides(y) {
   if (c.tall > 3) { const t = towers.filter(x => x[0] <= c.tall * 1.1).at(-1); sl('g', `<h2>Tu torre de botellas</h2><div class="n s">${es(c.tall)}<span style="font-size:.5em"> m</span></div><p>Es lo que miden todas tus botellas, una encima de otra. Más o menos ${t[1]}.</p>`); }
   const mo = money(c); if (mo?.sp) sl('a', `<h2>Te has dejado</h2><div class="n s"><span data-n="${Math.round(mo.sp / 100)}">${es(mo.sp / 100)}</span><span style="font-size:.55em"> €</span></div><p>${mo.avg ? `Cada cerveza sale a ${eur(mo.avg)} de media. ` : ''}Con precio puesto en ${es(mo.q)} de ${es(c.n)}.</p>${mo.s.length > 1 ? `<p>Tu bar más caro: ${esc(mo.s[0][0])}, a ${eur(mo.s[0][1])} la cerveza.</p>` : ''}${mo.inv ? `<p>Y te han invitado a ${eur(mo.inv)}.</p>` : ''}`);
   const lg = logros().filter(l => l.when.some(t => new Date(t).getFullYear() === y)); if (lg.length) sl('c', `<h2>${lg.length === 1 ? 'Tu logro' : 'Tus logros'} de ${y}</h2><div class="lgs">${lg.map(l => [l, l.when.filter(t => new Date(t).getFullYear() <= y).length]).sort((a, b) => b[1] - a[1]).slice(0, 9).map(([l, v]) => `<div>${chapa(l.ic, v)}<b>${l.name}</b><em>${METAL[v]}</em></div>`).join('')}</div>`);
+  const ph = c.B.filter(b => b.f).sort((a, b) => b.r - a.r || b.t - a.t).slice(0, 9); if (ph.length) sl('k', `<h2>Tu año en fotos</h2><div class="phs n${ph.length < 2 ? 1 : ph.length < 5 ? 2 : 3}">${ph.slice(0, ph.length > 4 ? 9 : ph.length > 1 ? ph.length - ph.length % 2 : 1).map(b => fimg(b, '')).join('')}</div>`);
   if (p.n) { const d = c.n - p.n; sl('c', `<h2>${y - 1} contra ${y}</h2>${bars([[y - 1, p.n], [y, c.n]], Math.max(p.n, c.n), 0)}<p>${d ? `${cer(Math.abs(d))} ${d > 0 ? 'más' : 'menos'}, un ${es(Math.abs(d) / p.n * 100)} %.` : 'Clavado. Ni una más, ni una menos.'}</p>${duel({ name: y - 1, m: p.m }, { name: y, m: c.m })}`); }
   const B = board(y); if (B.length > 1) { sl('a', `<h2>La clasificación</h2>${rank(B, 'c')}`); sl('l', `<h2>Premios de la barra</h2><div class="big">${awards(B)}</div>`); }
   sl('l', pourSlide()); o.push(['k', scoreSlide()]);
@@ -365,12 +374,12 @@ function fit() {
 addEventListener('resize', () => { if ($('wrap').open) fit(); });
 function show() {
   const [cl, h0] = W[wi], html = typeof h0 === 'function' ? h0() : h0; $('sl').innerHTML = `<section class="${cl}">${html}</section>`; $('pr').className = cl.startsWith('k') ? 'lt' : ''; barra({ r: '#FF5636', k: '#111010', l: '#C7B2FF', g: '#D6F24B', a: '#FFB000', c: '#FBF4E4' }[cl[0]]); [...$('pr').children].forEach((x, i) => x.classList.toggle('d', i <= wi));
-  $('wc').textContent = `${wi + 1} / ${W.length}`; $('wp').style.opacity = wi ? 1 : .3; $('wn').textContent = wi === W.length - 1 ? 'Cerrar' : 'Siguiente →'; if ($('img')) $('img').onclick = shareImg; if ($('gimg')) $('gimg').onclick = groupImg; setup(); fit();
+  $('wc').textContent = `${wi + 1} / ${W.length}`; $('wp').style.opacity = wi ? 1 : .3; $('wn').textContent = wi === W.length - 1 ? 'Cerrar' : 'Siguiente →'; if ($('img')) $('img').onclick = shareImg; if ($('gimg')) $('gimg').onclick = groupImg; setup(); hydrate($('sl')); fit();
   const gm = document.querySelector('#sl .play'), me = wi; AU.mood = gm ? 0 : Math.min(4, 1 + (wi >> 1)); fx(wi === W.length - 1 ? 'win' : 'pass'); const rv = document.querySelectorAll('#sl .rev .bar').length; if (rv && !calm) setTimeout(() => { if (wi === me && $('wrap').open) fx('win'); }, rv * 900 - 300);
   const e = document.querySelector('#sl [data-n]'); if (e && !calm) { const n = +e.dataset.n, t0 = performance.now(), f = t => { const k = Math.max(0, Math.min(1, (t - t0) / 1000)); e.textContent = es(Math.round(n * (1 - (1 - k) ** 3))); if (k < 1 && e.isConnected) requestAnimationFrame(f); }; requestAnimationFrame(f); }
 }
 const step = d => { if (SY) return; if (wi + d >= W.length) return $('wrap').close(); wi = Math.max(0, wi + d); show(); };
-$('wn').onclick = () => step(1); $('wp').onclick = () => step(-1); $('wx').onclick = () => $('wrap').close(); $('wrap').addEventListener('close', () => { barra(BG[tab]); wake(); });
+$('wn').onclick = () => step(1); $('wp').onclick = () => step(-1); $('wx').onclick = () => $('wrap').close(); onClose('wrap', () => { barra(BG[tab]); wake(); });
 $('sl').onclick = e => { if (!e.target.closest('button')) step(e.clientX < innerWidth * .3 ? -1 : 1); };
 addEventListener('keydown', e => { if ($('wrap').open) { if (e.key === 'ArrowRight') step(1); if (e.key === 'ArrowLeft') step(-1); } });
 async function shareImg() {
@@ -382,7 +391,7 @@ async function shareImg() {
   const blob = await new Promise(r => k.toBlob(r, 'image/png')); give(blob, `cerveza-wrapped-${wy}.png`, 'Imagen guardada');
 }
 async function give(blob, name, ok) {
-  if (APP) { const b64 = await new Promise(r => { const l = new FileReader(); l.onload = () => r(l.result.split(',')[1]); l.readAsDataURL(blob); }); return blob.type === 'image/png' ? APP.imagen(b64) : APP.guardar(name, b64); }
+  if (APP) { const b64 = await new Promise(r => { const l = new FileReader(); l.onload = () => r(l.result.split(',')[1]); l.readAsDataURL(blob); }); return APP.imagen(b64); }
   const f = new File([blob], name, { type: blob.type }); try { if (navigator.canShare?.({ files: [f] })) { await navigator.share({ files: [f] }); return; } } catch (e) { if (e.name === 'AbortError') return; }
   const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 9e3); if ($('wrap').open) ($('img') || $('gimg')).textContent = ok; else toast(ok);
 }
@@ -390,18 +399,15 @@ async function give(blob, name, ok) {
 /* ---------- ajustes ---------- */
 let ask = null; addEventListener('beforeinstallprompt', e => { e.preventDefault(); ask = e; });
 $('cfg').onclick = () => {
-  $('bakd').textContent = S.bak ? `Última copia: ${new Date(S.bak).toLocaleDateString('es-ES', { day: 'numeric', month: 'long', year: 'numeric' })}.` : 'Todavía no has guardado ninguna.'; $('hush').checked = !!S.hush; $('nm').value = S.me.name; const on = matchMedia('(display-mode:standalone)').matches || navigator.standalone, ios = /iPhone|iPad/.test(navigator.userAgent); $('inst').hidden = !ask || on;
+  paintCopy(); $('bakd').textContent = S.bak ? `Última copia: ${new Date(S.bak).toLocaleDateString('es-ES', { day: 'numeric', month: 'long', year: 'numeric' })}.` : 'Todavía no has guardado ninguna.'; $('hush').checked = !!S.hush; $('nm').value = S.me.name; const on = matchMedia('(display-mode:standalone)').matches || navigator.standalone, ios = /iPhone|iPad/.test(navigator.userAgent); $('inst').hidden = !ask || on;
   $('howi').textContent = on ? 'Ya la tienes instalada.' : ios ? 'En Safari, pulsa Compartir y luego «Añadir a pantalla de inicio».' : ask ? 'Se queda en tu pantalla de inicio y funciona sin conexión.' : 'En Chrome, abre el menú de los tres puntos y pulsa «Añadir a pantalla de inicio».'; $('set').showModal();
 };
 $('inst').onclick = async () => { ask.prompt(); await ask.userChoice; ask = null; $('inst').hidden = true; };
 $('hush').onchange = () => { S.hush = $('hush').checked; store(); render(); };
 $('nm').onchange = () => { S.me.name = txt($('nm').value, 24); store(); render(); };
-const copia = () => { S.bak = Date.now(); store(); $('set').close(); return new Blob([JSON.stringify({ app: 'birrometro', v: 1, ...S })], { type: 'application/json' }); };
-$('exp').onclick = () => give(copia(), `birrometro-${new Date().toISOString().slice(0, 10)}.json`, 'Copia guardada');
-$('snd').onclick = async () => { const b = copia(), l = new FileReader(); l.onload = () => APP.enviar(l.result.split(',')[1]); l.readAsDataURL(b); };
 $('imp').onclick = () => $('file').click();
 function load(d) {
-  if (d?.app !== 'birrometro' || !Array.isArray(d.beers)) throw 0; const ids = new Set(S.beers.map(b => b.id)), nw = d.beers.map(cleanBeer).filter(b => b && !ids.has(b.id)); S.beers.push(...nw);
+  if (d?.app !== 'birrometro' || !Array.isArray(d.beers)) throw 0; const ids = new Set(S.beers.map(b => b.id)), nw = d.beers.map(cleanBeer).filter(b => b && !ids.has(b.id)); loadPh(d.fotos, nw); S.beers.push(...nw);
   for (const [y, a] of Object.entries(d.sites || {})) if (/^\d{4}$/.test(y) && Array.isArray(a)) S.sites[y] = [...new Set([...(S.sites[y] || []), ...a.map(x => txt(x, 50)).filter(Boolean)])];
   for (const [i, p] of Object.entries(d.pals || {})) if (!Object.hasOwn(S.pals, i)) try { addPal('BIRRA.' + enc({ i, n: p.name, ys: p.ys })); } catch { }
   if (!ids.size && d.me?.id && /^[\w-]+$/.test(d.me.id)) S.me = { id: txt(d.me.id, 40), name: S.me.name || txt(d.me.name, 24) }; store(); return nw.reduce((a, b) => a + b.q, 0);

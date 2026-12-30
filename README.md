@@ -29,9 +29,13 @@ Para verlo todos a la vez, juntos y sin internet:
 2. Quien ha creado la sala escanea el código de cada móvil.
 3. Los demás pulsan **Ya me ha escaneado** y escanean el código de la sala. Empieza solo, a la vez, en todos los móviles.
 
-La app pide la cámara solo para leer esos códigos. **Crear sala** aparece cuando el Wrapped de ese año está abierto.
+La app pide la cámara para leer códigos y hacer fotos a tus cervezas. **Crear sala** aparece cuando el Wrapped de ese año está abierto.
 
 En el Wrapped hay preguntas y un juego de tirar la caña. Al final, comparad los aciertos. En grupo, la música sale solo del móvil que ha creado la sala.
+
+## Fotos
+
+Al apuntar una cerveza, pulsa **Foto**. Se quedan solo en tu móvil y salen en Meses, en Datos y en tu Wrapped. La copia de seguridad las incluye.
 
 ## Rondas
 
