@@ -63,9 +63,20 @@ function calc(y) {
   return Object.assign(r, { b: topOf(b), k: topOf(k), s: topOf(s), w: topOf(w), d: topOf(d), sites: [...sites.values()], tall, best: r.m.indexOf(Math.max(...r.m)) });
 }
 const now = () => new Date().getFullYear();
-/* El Wrapped de un año es una sorpresa: se abre el 25 de diciembre y ya queda abierto para siempre */
-const OPEN = y => new Date(y, 11, 25), wrapOpen = y => Date.now() >= OPEN(y);
-const daysTo = y => { const d = new Date(); return Math.round((Date.UTC(y, 11, 25) - Date.UTC(d.getFullYear(), d.getMonth(), d.getDate())) / 864e5); };
+/* El Wrapped de un año está oculto hasta que el dueño de la app añade ese año a wrapped.json, en GitHub.
+   Entrar en una sala también lo abre, por si ese móvil no tiene conexión. */
+const REMOTE = (APP ? 'https://saithxp.github.io/birrometro/' : '') + 'wrapped.json';
+const wrapOpen = y => (S.open || [2025]).includes(y) || (S.room || []).includes(y);
+const vnum = v => { const [a, b] = String(v).split('.').map(Number); return a * 1000 + (b || 0) || 0; };
+let asked = 0, newer = false;
+async function askOpen() {
+  if (Date.now() - asked < 3e5) return; asked = Date.now();
+  try {
+    const d = await (await fetch(REMOTE + '?' + Date.now(), { cache: 'no-store' })).json(); if (!Array.isArray(d.abiertos)) return;
+    const a = d.abiertos.map(Number).filter(y => y > 2000 && y < 2100), fresh = a.filter(y => !wrapOpen(y) && calc(y).n); S.open = a; store(); newer = !!APP?.actualizar && vnum(d.version) > vnum(APP.version()); render();
+    if (fresh.length) { toast(`Ya puedes ver tu Wrapped ${fresh.at(-1)}`); navigator.vibrate?.([60, 60, 60, 60, 160]); }
+  } catch { asked = 0; }
+}
 let Yr = now(), mon = new Date().getMonth(), day = 0, per = 'y', tab = 'home', metric = 'c', rival = '';
 const years = () => { const a = new Set([now(), ...S.beers.map(b => new Date(b.t).getFullYear())]); for (const p of Object.values(S.pals)) p.ys.forEach(x => a.add(x.y)); return [...a].sort(); };
 
@@ -73,12 +84,12 @@ const years = () => { const a = new Set([now(), ...S.beers.map(b => new Date(b.t
 let tt; function toast(m, undo) { const T = $('toast'), b = T.lastElementChild; T.firstElementChild.textContent = m; b.hidden = !undo; b.onclick = () => { T.hidden = true; undo?.(); }; T.hidden = false; clearTimeout(tt); tt = setTimeout(() => T.hidden = true, undo ? 6000 : 4000); }
 
 /* ---------- el vaso ---------- */
-const G = { N: 36, h: new Float32Array(36), v: new Float32Array(36), lv: 0, to: 0, pour: 0, bub: [], drop: [], label: 0, run: 0, t: 0 };
+const G = { N: 36, h: new Float32Array(36), v: new Float32Array(36), lv: 0, to: 0, pour: 0, bub: [], drop: [], label: 0, num: 0, pop: 0, run: 0, t: 0 };
 const yearMl = () => S.beers.reduce((a, b) => a + (new Date(b.t).getFullYear() === now() ? b.q * b.ml : 0), 0);
 let lastMl = 0;
 /* un paso de física, siempre a 60 por segundo aunque la pantalla vaya más lenta o más rápida */
 function tick() {
-  const { h, v, N } = G; G.t++;
+  const { h, v, N } = G; G.t++; G.pop *= .93; const gap = G.label - G.num; G.num = Math.abs(gap) < 1.2 ? G.label : G.num + gap * .1;
   G.lv += Math.max(-.02, Math.min(.011, (G.to - G.lv) * .06));
   if (G.pour > 0) { G.pour--; v[17] += 1.5; v[18] += 1.5; v[12] -= .7; v[23] -= .7; }
   for (let i = 0; i < N; i++) { v[i] += -.018 * h[i] + .16 * ((h[i - 1] ?? h[i]) + (h[i + 1] ?? h[i]) - 2 * h[i]); v[i] *= .965; }
@@ -125,7 +136,7 @@ function frame() {
   if (G.pour > 0) { cx.fillStyle = '#FFB000'; cx.fillRect(mx - 7, 0, 14, tp + 3); }
   for (const d of G.drop) { cx.fillStyle = d.c; cx.beginPath(); cx.arc(d.x * W, d.y * H, d.r, 0, 7); cx.fill(); }
   // cifra
-  const s = es(G.label); let f = gh * .42; cx.font = `900 ${f}px Montserrat,Roboto,Arial,sans-serif`; cx.letterSpacing = '-.05em'; const mw = cx.measureText(s).width; if (mw > bw * .78) f *= bw * .78 / mw;
+  const s = es(Math.round(G.num)); let f = gh * .42; cx.font = `900 ${f}px Montserrat,Roboto,Arial,sans-serif`; cx.letterSpacing = '-.05em'; const mw = cx.measureText(s).width; if (mw > bw * .78) f *= bw * .78 / mw; f *= 1 + .16 * Math.sin(Math.min(1, G.pop) * Math.PI);
   cx.font = `900 ${f}px Montserrat,Roboto,Arial,sans-serif`; cx.fillStyle = '#111010'; cx.textAlign = 'center'; cx.textBaseline = 'alphabetic'; const by = tp + gh * .57 + f * .3; cx.fillText(s, mx - f * .02, by);
   cx.letterSpacing = '0px'; cx.font = `800 ${Math.min(20, gh * .07)}px Montserrat,Roboto,Arial,sans-serif`; cx.fillText(G.label === 1 ? 'cerveza' : 'cervezas', mx, by + Math.min(32, gh * .11));
 }
@@ -134,26 +145,42 @@ const wake = () => { if (calm) return requestAnimationFrame(frame); if (!G.run) 
 cv.addEventListener('pointerdown', e => { const i = Math.round(e.offsetX / cv.clientWidth * 35); for (let j = -3; j <= 3; j++) if (i + j >= 0 && i + j < 36) G.v[i + j] -= 5 - Math.abs(j); });
 new ResizeObserver(() => calm && frame()).observe(cv); document.fonts?.ready.then(() => calm && frame());
 
+/* lo último que has pedido y lo que más pides, sin repetir */
+function usual() {
+  const o = new Map(), S1 = [...S.beers].sort((a, b) => b.t - a.t).slice(0, 80), key = b => b.k + '|' + b.ml + '|' + b.b.toLowerCase(); S1.forEach(b => { const k = key(b), x = o.get(k); x ? x.n += b.q : o.set(k, { ...b, n: b.q }); });
+  const a = [...o.values()].sort((x, y) => y.n - x.n), last = S1.find(b => !b.nd), f = last && o.get(key(last)); return (f ? [f, ...a.filter(x => x !== f)] : a).slice(0, 3);
+}
+/* si sigues en el mismo sitio (última cerveza hace menos de 6 horas), se da por hecho */
+const here = () => { const l = S.beers.filter(b => !b.nd).sort((a, b) => b.t - a.t)[0], ok = l && Math.abs(Date.now() - l.t) < 6 * 36e5; return { s: ok ? l.s : '', w: ok ? l.w : '' }; };
 function home(anim) {
   const t = new Date(), y = t.getFullYear(), B = S.beers.filter(b => { const d = new Date(b.t); return d.getFullYear() === y && (per === 'y' || d.getMonth() === t.getMonth() && (per === 'm' || !b.nd && d.getDate() === t.getDate())); });
   G.label = B.reduce((a, b) => a + b.q, 0); const ml = yearMl(), f = Math.floor(ml / VASO), what = { d: 'hoy', m: 'este mes', y: 'este año' }[per];
   $$('#per button').forEach(b => b.setAttribute('aria-pressed', b.dataset.p === per)); cv.setAttribute('aria-label', `${cer(G.label)} ${what}`);
   $('lvl').textContent = ml ? `Vaso ${f + 1}: ${es(Math.floor(ml % VASO / 100) / 10, 1)} de 5 L${f ? `, y ${f} ${f === 1 ? "lleno" : "llenos"}` : ""}` : 'Vaso vacío. Pulsa + para echar la primera.';
-  const last = S.beers.filter(b => !b.nd).sort((a, b) => b.t - a.t)[0]; $('again').hidden = !last;
-  if (last) { $('again').textContent = `Otra igual: ${kn(last.k).toLowerCase()}${last.b ? ' de ' + last.b : ''}`; $('again').onclick = () => put({ ...last, id: uid(), t: Date.now(), q: 1, r: 0, n: '' }); }
-  const wy = t.getMonth() === 0 ? y - 1 : y; $('wr0').hidden = !([0, 11].includes(t.getMonth()) && wrapOpen(wy) && calc(wy).n); $('wr0').textContent = `Ver mi Wrapped ${wy}`; $('wr0').onclick = () => openWrap(wy);
+  const fav = usual(); $('fav').hidden = !fav.length; $('fav').innerHTML = fav.map((b, i) => `<button data-i="${i}" aria-label="Apuntar ${esc(kn(b.k).toLowerCase())}${b.b ? ' de ' + esc(b.b) : ''}">${draw(b.k)}<span><b>${esc(b.b || kn(b.k))}</b>${b.b ? kn(b.k) : 'Sin marca'}</span></button>`).join('');
+  $('fav').onclick = e => { const x = fav[e.target.closest('[data-i]')?.dataset.i]; if (x) put({ id: uid(), t: Date.now(), q: 1, k: x.k, ml: x.ml, b: x.b, ...here(), n: '', r: 0 }); };
+  const wy = wrapOpen(y) ? y : t.getMonth() < 2 ? y - 1 : 0; $('wr0').hidden = !(wy && wrapOpen(wy) && calc(wy).n); $('wr0').textContent = `Ver mi Wrapped ${wy}`; $('wr0').onclick = () => openWrap(wy); $('upd').hidden = !newer;
+  if (!anim || calm) G.num = G.label; else G.pop = 1;
   pourTo(ml, anim); wake();
 }
 $('per').onclick = e => { const p = e.target.dataset.p; if (p) { per = p; home(); } };
-function put(b) { S.beers.push(b); if (!store()) { S.beers.pop(); return; } go('home', true); toast(b.q > 1 ? `Apuntadas ${b.q}` : `${kn(b.k)} al vaso`, () => { S.beers = S.beers.filter(x => x.id !== b.id); store(); render(); }); }
+function put(b) { S.beers.push(b); if (!store()) { S.beers.pop(); return; } go('home', true); toast(`${b.q > 1 ? b.q + ' ' + kn(b.k, 2).toLowerCase() : kn(b.k)}${b.b ? ' de ' + b.b : ''}`, () => { S.beers = S.beers.filter(x => x.id !== b.id); store(); render(); }); }
 
 /* ---------- apuntar y editar ---------- */
 let E = null; const recent = f => { const o = new Map(); for (const b of [...S.beers].sort((a, c) => c.t - a.t)) if (b[f]) o.set(b[f], (o.get(b[f]) || 0) + b.q); return [...o].sort((a, b) => b[1] - a[1]).map(x => x[0]); };
 const local = t => { const d = new Date(t); return new Date(t - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 16); };
-function chips(id, inp, all) { const v = inp.value.trim().toLowerCase(), exact = all.some(x => x.toLowerCase() === v), a = (v && !exact ? all.filter(x => x.toLowerCase().includes(v)) : all).slice(0, 14); $(id).innerHTML = a.map(x => `<button type="button" aria-pressed="${x.toLowerCase() === v}">${esc(x)}</button>`).join(''); $(id).onclick = e => { if (e.target.tagName === 'BUTTON') { const was = e.target.getAttribute('aria-pressed') === 'true'; inp.value = was ? '' : e.target.textContent; const sc = $(id).scrollLeft; chips(id, inp, all); $(id).scrollLeft = sc; } }; }
+/* marca y sitio: los tuyos a la vista; el teclado solo sale si hace falta */
+function pick(id, inp, all, key, other) {
+  const v = inp.value.trim().toLowerCase(), free = E.free[key], hit = all.find(x => x.toLowerCase() === v); let a = free ? all.filter(x => x.toLowerCase().includes(v)).slice(0, 6) : all.slice(0, 6);
+  if (!free && v && !a.some(x => x.toLowerCase() === v)) a = [hit || inp.value.trim(), ...a.slice(0, 5)]; inp.hidden = !free;
+  $(id).innerHTML = a.map(x => `<button type="button" aria-pressed="${x.toLowerCase() === v}">${esc(x)}</button>`).join('') + (free ? '' : `<button type="button" class="new" data-o>${other}</button>`);
+  $(id).onclick = e => { const b = e.target.closest('button'); if (!b) return; if ('o' in b.dataset) { E.free[key] = true; inp.value = ''; pick(id, inp, all, key, other); inp.focus(); return; } inp.value = b.getAttribute('aria-pressed') === 'true' && !free ? '' : b.textContent; E.free[key] = false; pick(id, inp, all, key, other); };
+}
+const picks = () => { pick('cb', $('fb'), E.bs, 'b', 'Otra marca'); pick('cs', $('fs'), E.ss, 's', 'Otro sitio'); };
 function form() {
-  $('kinds').innerHTML = Object.keys(K).map(k => `<button type="button" data-k="${k}" aria-pressed="${k === E.k}">${draw(k)}${K[k][0]}<small>${K[k][2]} ml</small></button>`).join('');
-  $('fq').textContent = E.q; $('save').textContent = E.old ? 'Guardar' : E.q > 1 ? `Apuntar ${E.q}` : 'Apuntar';
+  const ks = E.all ? E.order : E.order.slice(0, 4); if (!ks.includes(E.k)) ks[3] = E.k;
+  $('kinds').innerHTML = ks.map(k => `<button type="button" data-k="${k}" aria-pressed="${k === E.k}">${draw(k)}${K[k][0]}<small>${K[k][2]} ml</small></button>`).join('');
+  $('allk').hidden = E.all; $('fq').textContent = E.q; $('qm').disabled = E.q < 2; $('save').textContent = E.old ? 'Guardar cambios' : `Apuntar ${E.q > 1 ? E.q + ' ' : ''}${kn(E.k, E.q).toLowerCase()}`;
   $('stars').innerHTML = [1, 2, 3, 4, 5].map(i => `<button type="button" data-r="${i}" class="${i <= E.r ? 'on' : ''}" aria-label="${i} de 5" aria-pressed="${i === E.r}">★</button>`).join('');
 }
 function openAdd(old, t) {
@@ -162,9 +189,11 @@ function openAdd(old, t) {
   if (!old) E.ml = K[E.k][2];
   $('at').textContent = old ? 'Cambiar apunte' : '¿Qué ha caído?'; $('fb').value = E.b; $('fs').value = E.s; $('fw').value = E.w; $('fn').value = E.n; $('fm').value = E.ml; $('ft').value = E.t0 = local(E.t); $('del').hidden = !old; $('more').open = !!old || !!t;
   E.bs = [...new Set([...recent('b'), ...BRANDS])]; E.ss = [...new Set([...recent('s'), ...Object.values(S.sites).flat()])];
-  form(); chips('cb', $('fb'), E.bs); chips('cs', $('fs'), E.ss); $('add').showModal(); $('add').scrollTop = 0; document.activeElement?.blur();
+  const used = {}; S.beers.forEach(b => used[b.k] = (used[b.k] || 0) + b.q); E.order = ['tercio', 'cana', 'doble', 'botellin', 'lata', 'jarra', 'copa', 'pinta', 'litrona', 'yonkilata', 'otra'].map((k, i) => [k, i]).sort((a, b) => (used[b[0]] || 0) - (used[a[0]] || 0) || a[1] - b[1]).map(x => x[0]);
+  E.all = false; E.free = { b: false, s: !E.ss.length }; form(); picks(); $('add').showModal(); $('add').scrollTop = 0; document.activeElement?.blur();
 }
-$('fb').oninput = () => chips('cb', $('fb'), E.bs); $('fs').oninput = () => chips('cs', $('fs'), E.ss);
+$('fb').oninput = $('fs').oninput = picks; $('allk').onclick = () => { E.all = true; form(); };
+$('fb').onkeydown = $('fs').onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); e.target.blur(); } };
 $('kinds').onclick = e => { const b = e.target.closest('[data-k]'); if (b) { E.k = b.dataset.k; $('fm').value = K[E.k][2]; form(); } };
 $('stars').onclick = e => { const r = +e.target.dataset.r; if (r) { E.r = E.r === r ? 0 : r; form(); } };
 $('qm').onclick = () => { E.q = Math.max(1, E.q - 1); form(); }; $('qp').onclick = () => { E.q = Math.min(99, E.q + 1); form(); };
@@ -196,18 +225,18 @@ $('list').onclick = e => { const b = e.target.closest('[data-id]'); if (b) openA
 /* ---------- datos ---------- */
 const bars = (a, mx, me) => `<div class="bars">${a.map(([n, v, u], i) => `<div class="bar${me === i ? ' me' : ''}" style="--i:${i}"><div class="t"><span>${esc(n)}</span><span>${u ?? es(v)}</span></div><i style="width:${v / (mx || a[0][1] || 1) * 100}%"></i></div>`).join('')}</div>`;
 const cols = (v, l) => { const m = Math.max(1, ...v); return `<div class="cols" style="--n:${v.length}">${v.map((x, i) => `<div class="${x === m ? 'hi' : ''}" style="--i:${i}">${x}<i style="height:${x / m * 76}%"></i>${l[i]}</div>`).join('')}</div>`; };
-const fact = (b, p) => `<div class="fact"><b>${esc(b)}</b><p>${esc(p)}</p></div>`;
+const fact = (b, p) => `<div class="fact"><b${/\S{9}/.test(b) ? ' class="lg"' : ''}>${esc(b)}</b><p>${esc(p)}</p></div>`;
 const daysIn = y => y === now() ? Math.ceil((Date.now() - new Date(y, 0, 1)) / 864e5) : (new Date(y, 1, 29).getMonth() === 1 ? 366 : 365);
 const drinkDays = c => c.dated === c.n ? c.d.length : null;
 const week = c => c.d.length >= 5 && c.dated > c.n * .3; // con pocos días sueltos, el día de la semana no dice nada
 const dname = k => { const [y, m, d] = k.split('-').map(Number); return `${d} de ${MN[m].toLowerCase()}`; };
 function stats() {
   const c = calc(Yr); if (!c.n) { $('sbody').innerHTML = `<p class="empty">Todavía no hay cervezas en ${Yr}. Apunta la primera con el botón + y aquí irán saliendo tus cuentas.</p>`; return; }
-  const shut = !wrapOpen(Yr), n = daysTo(Yr), wait = `<div class="shut"><b>Tu Wrapped ${Yr} se abre el 25 de diciembre</b><span>${n === 1 ? 'Falta 1 día' : `Faltan ${n} días`}</span></div>`;
-  if (shut && S.hush) { $('sbody').innerHTML = `${wait}<p class="empty">Modo sorpresa activado. Tú apunta, que yo voy haciendo las cuentas: marcas, tamaños y sitios saldrán a la luz con tu Wrapped.</p><button class="btn wide out" id="peek" style="margin-top:20px">Quitar el modo sorpresa</button>`; $('peek').onclick = () => { S.hush = false; store(); render(); }; return; }
+  const shut = !wrapOpen(Yr);
+  if (shut && S.hush) { $('sbody').innerHTML = `<p class="empty">Modo sorpresa activado. Tú apunta, que yo voy haciendo las cuentas. Tus marcas, tamaños y sitios saldrán cuando se abra el Wrapped.</p><button class="btn wide out" id="peek" style="margin-top:20px">Quitar el modo sorpresa</button>`; $('peek').onclick = () => { S.hush = false; store(); render(); }; return; }
   const dd = drinkDays(c), f = [[es(c.n), 'cervezas'], [lit(c.l), 'en total'], [c.b.length, c.b.length === 1 ? 'marca distinta' : 'marcas distintas'], [c.sites.length, c.sites.length === 1 ? 'sitio' : 'sitios'], [es(c.n / daysIn(Yr) * 7, 1), 'cervezas por semana']]; f.push(dd ? [es(daysIn(Yr) - dd), 'días sin ninguna'] : [Math.round(c.l / c.n) + ' ml', 'tamaño medio']);
   const rated = c.B.filter(b => b.r && b.b), rt = {}; rated.forEach(b => (rt[b.b] ??= []).push(b.r)); const best = Object.entries(rt).map(([n, a]) => [n, a.reduce((x, y) => x + y) / a.length]).sort((a, b) => b[1] - a[1]).slice(0, 5);
-  $('sbody').innerHTML = `${shut ? wait : `<button class="btn wide red" id="wr1" style="margin-top:16px">Ver mi Wrapped ${Yr}</button>`}<div class="big">${f.map(x => fact(...x)).join('')}</div><h3>Por meses</h3>${cols(c.m, MN.map(m => m[0]))}${week(c) ? `<h3>Por día de la semana</h3>${cols(c.wd, ['L', 'M', 'X', 'J', 'V', 'S', 'D'])}` : ''}${c.b.length ? `<h3>Marcas</h3>${bars(c.b.slice(0, 8))}` : ''}<h3>Tamaños</h3>${bars(c.k.map(([k, v]) => [kn(k, v), v]))}${c.s.length ? `<h3>Sitios</h3>${bars(c.s.slice(0, 8))}` : ''}${c.w.length ? `<h3>Compañía</h3>${bars(c.w.slice(0, 5))}` : ''}${best.length ? `<h3>Mejor puntuadas</h3>${bars(best.map(([n, v]) => [n, v, es(v, 1) + ' ★']), 5)}` : ''}`;
+  $('sbody').innerHTML = `${shut ? '' : `<button class="btn wide red" id="wr1" style="margin-top:16px">Ver mi Wrapped ${Yr}</button>`}<div class="big">${f.map(x => fact(...x)).join('')}</div><h3>Por meses</h3>${cols(c.m, MN.map(m => m[0]))}${week(c) ? `<h3>Por día de la semana</h3>${cols(c.wd, ['L', 'M', 'X', 'J', 'V', 'S', 'D'])}` : ''}${c.b.length ? `<h3>Marcas</h3>${bars(c.b.slice(0, 8))}` : ''}<h3>Tamaños</h3>${bars(c.k.map(([k, v]) => [kn(k, v), v]))}${c.s.length ? `<h3>Sitios</h3>${bars(c.s.slice(0, 8))}` : ''}${c.w.length ? `<h3>Compañía</h3>${bars(c.w.slice(0, 5))}` : ''}${best.length ? `<h3>Mejor puntuadas</h3>${bars(best.map(([n, v]) => [n, v, es(v, 1) + ' ★']), 5)}` : ''}`;
   if (!shut) $('wr1').onclick = () => openWrap(Yr);
 }
 
@@ -235,7 +264,9 @@ function awards(B) {
 function pals() {
   const B = board(Yr), others = B.slice(1), all = Object.entries(S.pals), P = $('pbody');
   if (!all.some(([i]) => i === rival) || !others.some(x => x.id === rival)) rival = others[0]?.id || '';
-  P.innerHTML = `<div class="row"><button class="btn" id="send">Pasar mis datos</button><button class="btn out" id="addp">Añadir colega</button></div>` + (others.length ? `<div class="seg" id="met" role="group" aria-label="Ordenar por">${Object.entries(MET).map(([k, m]) => `<button data-k="${k}" aria-pressed="${k === metric}">${m[0]}</button>`).join('')}</div>${rank(B, metric)}<h3>Cara a cara</h3>${others.length > 1 ? `<div class="pal chips" style="flex-wrap:nowrap" id="riv">${others.map(x => `<button data-id="${x.id}" aria-pressed="${x.id === rival}">${esc(x.name)}</button>`).join('')}</div>` : ''}${duel(B[0], others.find(x => x.id === rival))}<h3>Premios de la barra</h3><div class="big">${awards(B)}</div>` : `<p class="empty">${all.length ? `Ningún colega te ha pasado datos de ${Yr}.` : 'Aquí sale la clasificación con tus colegas.'}</p><p>Mandaos los datos por WhatsApp: tú les pasas los tuyos, ellos te pasan los suyos y cada uno los añade aquí. Van los totales por mes, marca y tamaño. Los nombres de tus sitios no se envían.</p>`) + (all.length ? `<h3>En tu barra</h3>${all.map(([id, p]) => `<button class="it" data-rm="${id}" style="grid-template-columns:1fr auto"><span><b>${esc(p.name)}</b><small>Datos del ${new Date(p.at).toLocaleDateString('es-ES', { day: 'numeric', month: 'long' })}</small></span><small><u>Quitar</u></small></button>`).join('')}` : '');
+  const gr = S.group?.P?.length ? S.group : null;
+  P.innerHTML = `<section class="gcard"><h2>Wrapped en grupo</h2><p>${wrapOpen(Yr) ? 'Juntaos, cread una sala y vedlo todos a la vez. Sin internet, con la cámara.' : `El de ${Yr} aún no está abierto. Cuando lo esté, podréis verlo todos a la vez.`}</p><div class="row">${wrapOpen(Yr) ? '<button class="btn amb" id="mkr">Crear sala</button>' : ''}<button class="btn cre" id="jnr">Unirme a una sala</button></div>${gr ? `<button class="lnk" id="agr">Volver a ver el de la barra ${gr.y}</button>` : ''}</section><h3>Vuestra clasificación</h3><div class="row"><button class="btn" id="send">Pasar mis datos</button><button class="btn out" id="addp">Añadir colega</button></div>` + (others.length ? `<div class="seg" id="met" role="group" aria-label="Ordenar por">${Object.entries(MET).map(([k, m]) => `<button data-k="${k}" aria-pressed="${k === metric}">${m[0]}</button>`).join('')}</div>${rank(B, metric)}<h3>Cara a cara</h3>${others.length > 1 ? `<div class="pal chips" style="flex-wrap:nowrap" id="riv">${others.map(x => `<button data-id="${x.id}" aria-pressed="${x.id === rival}">${esc(x.name)}</button>`).join('')}</div>` : ''}${duel(B[0], others.find(x => x.id === rival))}<h3>Premios de la barra</h3><div class="big">${awards(B)}</div>` : `<p class="empty">${all.length ? `Ningún colega te ha pasado datos de ${Yr}.` : 'Aquí sale la clasificación con tus colegas.'}</p><p>Mandaos los datos por WhatsApp: tú les pasas los tuyos, ellos te pasan los suyos y cada uno los añade aquí. Van los totales por mes, marca y tamaño. Los nombres de tus sitios no se envían.</p>`) + (all.length ? `<h3>En tu barra</h3>${all.map(([id, p]) => `<button class="it" data-rm="${id}" style="grid-template-columns:1fr auto"><span><b>${esc(p.name)}</b><small>Datos del ${new Date(p.at).toLocaleDateString('es-ES', { day: 'numeric', month: 'long' })}</small></span><small><u>Quitar</u></small></button>`).join('')}` : '');
+  if ($('mkr')) $('mkr').onclick = () => hostRoom(Yr); $('jnr').onclick = joinRoom; if (gr) $('agr').onclick = () => play(gr.y, gr.P);
   $('send').onclick = send; $('addp').onclick = () => { $('pt').value = ''; $('pe').textContent = ''; $('paste').showModal(); };
   if ($('met')) $('met').onclick = e => { if (e.target.dataset.k) { metric = e.target.dataset.k; pals(); } }; if ($('riv')) $('riv').onclick = e => { if (e.target.dataset.id) { rival = e.target.dataset.id; pals(); } };
   $$('[data-rm]', P).forEach(b => b.onclick = () => { const id = b.dataset.rm, o = S.pals[id]; delete S.pals[id]; store(); pals(); toast(`${o.name} ya no está en tu barra`, () => { S.pals[id] = o; store(); pals(); }); });
@@ -275,13 +306,20 @@ function slides(y) {
   return o;
 }
 const cardFacts = c => [[es(c.n), 'cervezas'], [lit(c.l), 'en total'], [MN[c.best], `mes estrella, con ${c.m[c.best]}`], [K[c.k[0][0]][1], `lo más pedido, con ${c.k[0][1]}`], ...(c.b[0] ? [[c.b[0][0], `marca del año, con ${c.b[0][1]}`]] : []), ...(c.sites.length ? [[es(c.sites.length), 'sitios']] : [[es(c.b.length), 'marcas']])];
-function openWrap(y) { if (!wrapOpen(y)) return toast(`Tu Wrapped ${y} se abre el 25 de diciembre.`); if (!calc(y).n) return toast(`No hay cervezas en ${y}.`); wy = y; W = slides(y); wi = 0; $('pr').innerHTML = W.map(() => '<i></i>').join(''); $('wrap').showModal(); show(); }
+function openWrap(y) { if (!wrapOpen(y)) return toast(`Tu Wrapped ${y} todavía no está abierto.`); if (!calc(y).n) return toast(`No hay cervezas en ${y}.`); startWrap(y, slides(y)); }
+function startWrap(y, s) { wy = y; W = s; wi = 0; $('pr').innerHTML = W.map(() => '<i></i>').join(''); if (!$('wrap').open) $('wrap').showModal(); show(); }
+/* si una pantalla no cabe en el móvil, se encoge hasta que quepa */
+function fit() {
+  const p = $('sl').firstElementChild, x = p?.querySelector('.in'); if (!x) return; let z = 1; x.style.zoom = '';
+  while (p.scrollHeight > p.clientHeight + 1 && z > .55) x.style.zoom = z -= .04;
+}
+addEventListener('resize', () => { if ($('wrap').open) fit(); });
 function show() {
   const [cl, html] = W[wi]; $('sl').innerHTML = `<section class="${cl}">${html}</section>`; $('pr').className = cl.startsWith('k') ? 'lt' : ''; barra({ r: '#FF5636', k: '#111010', l: '#C7B2FF', g: '#D6F24B', a: '#FFB000', c: '#FBF4E4' }[cl[0]]); [...$('pr').children].forEach((x, i) => x.classList.toggle('d', i <= wi));
-  $('wc').textContent = `${wi + 1} / ${W.length}`; $('wp').style.opacity = wi ? 1 : .3; $('wn').textContent = wi === W.length - 1 ? 'Cerrar' : 'Siguiente →'; if ($('img')) $('img').onclick = shareImg;
+  $('wc').textContent = `${wi + 1} / ${W.length}`; $('wp').style.opacity = wi ? 1 : .3; $('wn').textContent = wi === W.length - 1 ? 'Cerrar' : 'Siguiente →'; if ($('img')) $('img').onclick = shareImg; if ($('gimg')) $('gimg').onclick = groupImg; fit();
   const e = document.querySelector('#sl [data-n]'); if (e && !calm) { const n = +e.dataset.n, t0 = performance.now(), f = t => { const k = Math.max(0, Math.min(1, (t - t0) / 1000)); e.textContent = es(Math.round(n * (1 - (1 - k) ** 3))); if (k < 1 && e.isConnected) requestAnimationFrame(f); }; requestAnimationFrame(f); }
 }
-const step = d => { if (wi + d >= W.length) return $('wrap').close(); wi = Math.max(0, wi + d); show(); };
+const step = d => { if (SY) return; if (wi + d >= W.length) return $('wrap').close(); wi = Math.max(0, wi + d); show(); };
 $('wn').onclick = () => step(1); $('wp').onclick = () => step(-1); $('wx').onclick = () => $('wrap').close(); $('wrap').addEventListener('close', () => { barra(BG[tab]); wake(); });
 $('sl').onclick = e => { if (!e.target.closest('button')) step(e.clientX < innerWidth * .3 ? -1 : 1); };
 addEventListener('keydown', e => { if ($('wrap').open) { if (e.key === 'ArrowRight') step(1); if (e.key === 'ArrowLeft') step(-1); } });
@@ -296,7 +334,7 @@ async function shareImg() {
 async function give(blob, name, ok) {
   if (APP) { const b64 = await new Promise(r => { const l = new FileReader(); l.onload = () => r(l.result.split(',')[1]); l.readAsDataURL(blob); }); return blob.type === 'image/png' ? APP.imagen(b64) : APP.guardar(name, b64); }
   const f = new File([blob], name, { type: blob.type }); try { if (navigator.canShare?.({ files: [f] })) { await navigator.share({ files: [f] }); return; } } catch (e) { if (e.name === 'AbortError') return; }
-  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 9e3); if ($('wrap').open) $('img').textContent = ok; else toast(ok);
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 9e3); if ($('wrap').open) ($('img') || $('gimg')).textContent = ok; else toast(ok);
 }
 
 /* ---------- ajustes ---------- */
@@ -319,7 +357,13 @@ function load(d) {
 $('file').onchange = async e => { const f = e.target.files[0]; e.target.value = ''; if (!f) return; $('set').close(); try { const n = load(JSON.parse(await f.text())); render(); toast(n ? `Añadidas ${cer(n)}` : 'Ya tenías todas esas cervezas.'); } catch { toast('Ese archivo no es una copia de Birrómetro.'); } };
 let sure; $('wipe').onclick = () => { if (!sure) { sure = setTimeout(() => { sure = 0; $('wipe').textContent = 'Borrar todas mis cervezas'; }, 5000); $('wipe').textContent = `Pulsa otra vez para borrar ${cer(S.beers.reduce((a, b) => a + b.q, 0))}`; return; } clearTimeout(sure); sure = 0; $('wipe').textContent = 'Borrar todas mis cervezas'; const o = S.beers, os = S.sites; S.beers = []; S.sites = {}; store(); $('set').close(); render(); toast('Todo borrado', () => { S.beers = o; S.sites = os; store(); render(); }); };
 $('hf').onsubmit = () => { S.me.name = txt($('hn').value, 24); store(); render(); }; $('hi').addEventListener('cancel', e => e.preventDefault());
-$$('[data-x]').forEach(b => b.onclick = () => b.closest('dialog').close()); $$('.sheet').forEach(d => d.addEventListener('click', e => { if (e.target === d && d.id !== 'hi' && e.clientY < d.getBoundingClientRect().top) d.close(); }));
+$$('[data-x]').forEach(b => b.onclick = () => b.closest('dialog').close()); $$('.sheet').forEach(d => d.addEventListener('click', e => { if (e.target === d && d.id !== 'hi' && d.id !== 'room' && e.clientY < d.getBoundingClientRect().top) d.close(); }));
+
+$$('.sheet .top').forEach(h => {
+  const d = h.closest('dialog'); let y0 = 0, dy = 0; h.addEventListener('touchstart', e => { y0 = e.touches[0].clientY; dy = 0; }, { passive: true });
+  h.addEventListener('touchmove', e => { dy = Math.max(0, e.touches[0].clientY - y0); if (d.scrollTop < 2) d.style.transform = `translateY(${dy}px)`; }, { passive: true });
+  h.addEventListener('touchend', () => { d.style.transform = ''; if (dy > 90 && d.scrollTop < 2) d.close(); });
+});
 
 /* ---------- navegación ---------- */
 /* botón Atrás de Android: cierra lo abierto, vuelve al vaso o deja salir */
@@ -332,8 +376,9 @@ function render(anim) {
 }
 function go(t, anim) { tab = t; for (const k in BG) $(k).hidden = k !== t; $$('nav [data-t]').forEach(b => b.dataset.t === t ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current')); barra(BG[t]); if (t !== 'home') $(t).scrollTop = 0; render(anim); }
 $$('nav [data-t]').forEach(b => b.onclick = () => go(b.dataset.t));
-document.addEventListener('visibilitychange', () => { if (!document.hidden) render(); });
+document.addEventListener('visibilitychange', () => { if (!document.hidden) { render(); askOpen(); } }); $('upd').onclick = () => APP.actualizar();
 
 lastMl = yearMl(); go('home'); if (!S.me.name) { store(); $('hi').showModal(); }
+askOpen();
 navigator.storage?.persist?.().catch(() => { });
 if (!APP && 'serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => { });

@@ -15,10 +15,11 @@
 
 <main id="home" class="tab l">
   <header><h1>Birrómetro</h1><button class="ico" id="cfg" aria-label="Ajustes"><svg viewBox="0 0 24 24"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.6"/><circle cx="8" cy="17" r="2.6"/></svg></button></header>
+  <button class="btn wide" id="upd" hidden>Hay una versión nueva: descargar</button>
   <div class="seg" id="per" role="group" aria-label="Periodo"><button data-p="d">Hoy</button><button data-p="m">Este mes</button><button data-p="y">Este año</button></div>
   <div class="stage"><canvas id="cv" role="img"></canvas></div>
   <p id="lvl"></p>
-  <button class="btn wide" id="again" hidden></button>
+  <div id="fav" class="fav" role="group" aria-label="Apuntar una de las de siempre" hidden></div>
   <button class="btn wide red" id="wr0" hidden></button>
 </main>
 
@@ -50,9 +51,9 @@
 
 <dialog id="add" class="sheet"><form method="dialog" id="af">
   <div class="top"><h2 id="at">¿Qué ha caído?</h2><button type="button" class="ico" data-x aria-label="Cerrar">✕</button></div>
-  <div class="kinds" id="kinds" role="group" aria-label="Tipo de cerveza"></div>
-  <label for="fb">Marca</label><input id="fb" autocomplete="off" maxlength="40" placeholder="Mahou, Estrella Galicia…"><div class="chips" id="cb"></div>
-  <label for="fs">Sitio</label><input id="fs" autocomplete="off" maxlength="50" placeholder="El bar de siempre"><div class="chips" id="cs"></div>
+  <div class="kinds" id="kinds" role="group" aria-label="Tipo de cerveza"></div><button type="button" class="lnk" id="allk">Más tipos</button>
+  <span class="lab">Marca</span><input id="fb" aria-label="Marca" autocomplete="off" maxlength="40" enterkeyhint="done" placeholder="Escribe la marca"><div class="chips wr" id="cb" role="group" aria-label="Tus marcas"></div>
+  <span class="lab">Sitio</span><input id="fs" aria-label="Sitio" autocomplete="off" maxlength="50" enterkeyhint="done" placeholder="¿En qué bar?"><div class="chips wr" id="cs" role="group" aria-label="Tus sitios"></div>
   <details id="more"><summary>Fecha, compañía, nota y tamaño</summary>
     <label for="ft">Cuándo</label><input id="ft" type="datetime-local">
     <label for="fw">Con quién</label><input id="fw" maxlength="60" autocomplete="off">
@@ -67,7 +68,7 @@
 <dialog id="set" class="sheet"><div class="top"><h2>Ajustes</h2><button type="button" class="ico" data-x aria-label="Cerrar">✕</button></div>
   <label for="nm">Tu nombre, como lo verán tus colegas</label><input id="nm" maxlength="24" autocomplete="off">
   <div id="insta"><h3>Instalar en el móvil</h3><p id="howi"></p><button class="btn wide" id="inst" hidden>Instalar Birrómetro</button></div>
-  <h3>Modo sorpresa</h3><label class="sw"><input type="checkbox" id="hush"><span>Esconder mis estadísticas hasta que se abra el Wrapped, el 25 de diciembre</span></label>
+  <h3>Modo sorpresa</h3><label class="sw"><input type="checkbox" id="hush"><span>Esconder mis estadísticas hasta que se abra el Wrapped</span></label>
   <h3>Copia de seguridad</h3><p>Tus cervezas se guardan solo en este móvil. Guarda una copia de vez en cuando.</p>
   <div class="row"><button class="btn" id="exp">Guardar copia</button><button class="btn" id="imp">Cargar copia</button></div>
   <input type="file" id="file" accept=".json,application/json" hidden>
@@ -79,12 +80,15 @@
   <label for="pt">Mensaje de tu colega</label><textarea id="pt" rows="5"></textarea><p class="err" id="pe" role="alert"></p>
   <button class="btn wide amb">Añadir</button></form></dialog>
 
-<dialog id="hi" class="sheet"><form method="dialog" id="hf"><h2>Tu año en cervezas</h2><p>Apunta cada una, llena la jarra y la última semana del año se abrirá tu Wrapped. Solo para mayores de 18.</p>
+<dialog id="hi" class="sheet"><form method="dialog" id="hf"><h2>Tu año en cervezas</h2><p>Apunta cada una, llena la jarra y a final de año se abrirá tu Wrapped. Solo para mayores de 18.</p>
   <label for="hn">¿Cómo te llaman tus colegas?</label><input id="hn" maxlength="24" required autocomplete="off"><button class="btn wide amb">Empezar</button></form></dialog>
+
+<dialog id="room" class="sheet"><div class="top"><h2 id="rt"></h2><button type="button" class="ico" data-x aria-label="Salir de la sala">✕</button></div><div id="rb"></div></dialog>
 
 <dialog id="wrap" aria-label="Wrapped"><div id="pr" aria-hidden="true"></div><button class="ico" id="wx" aria-label="Cerrar el Wrapped">✕</button><div id="sl" aria-live="polite"></div>
   <div class="ctl"><button id="wp" aria-label="Anterior">←</button><output id="wc"></output><button id="wn">Siguiente →</button></div></dialog>
 
 <div id="toast" role="status" hidden><span></span><button hidden>Deshacer</button></div>
-<script src="app.js"></script>
+<script src="qr-leer.js"></script><script src="qr-crear.js"></script>
+<script src="app.js"></script><script src="sala.js"></script>
 </body></html>
