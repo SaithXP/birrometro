@@ -27,17 +27,29 @@ Para verlo todos a la vez, juntos y sin internet:
 
 La app pide la cámara solo para leer esos códigos. **Crear sala** aparece cuando el Wrapped de ese año está abierto.
 
+En el Wrapped hay preguntas y un juego de tirar la caña. Al final, comparad los aciertos. En grupo, la música sale solo del móvil que ha creado la sala.
+
+## Rondas
+
+Pulsa **Ronda** arriba, en la pantalla del vaso. Uno apunta lo que ha pedido la mesa y enseña el código. Los demás lo escanean y eligen la suya. Sin internet.
+
+## Widget (Android)
+
+En **Ajustes > Poner el widget**, o manteniendo pulsada la pantalla de inicio. Apunta tus dos de siempre sin abrir la app.
+
 ## Compararte con tus colegas
 
 En **Colegas > Pasar mis datos**, manda el mensaje al grupo. Copia los mensajes de los demás y pégalos en **Colegas > Añadir colega**. Funciona entre Android y iPhone.
 
 ## Actualizar
 
-Todos los del grupo necesitan la versión 1.2 o posterior para usar las salas.
+Todos los del grupo necesitan la misma versión, la 1.3 o posterior, para usar las salas y las rondas.
 
 - **Android:** descarga el archivo otra vez y ábrelo encima. No desinstales la app antes: tus cervezas se guardan solo en el móvil.
 - **iPhone:** se actualiza sola al abrirla con conexión.
 
-Para tener una copia de tus cervezas, **Ajustes > Guardar copia**.
+## Copia de seguridad y cambio de móvil
+
+Cada uno guarda la suya: **Ajustes > Guardar copia** crea un archivo con todas tus cervezas. En el otro móvil, sea Android o iPhone, **Ajustes > Cargar copia**.
 
 Solo para mayores de 18.

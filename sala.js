@@ -47,7 +47,7 @@ function hostRoom(y) {
   RM = { y, P: [person(myId(), S.me.name, sumry(y))] }; $('rt').textContent = 'Tu sala'; $('room').showModal(); awake(true);
   rb(`<p>Que cada colega entre en <b>Colegas > Unirme a una sala</b> y te enseñe su código.</p>${lens}<div id="rw"></div><p class="err" id="re" role="status"></p><button class="btn wide amb" id="rgo" disabled></button>`);
   const paint = () => { const n = RM.P.length; $('rw').innerHTML = nam(RM.P); $('rgo').disabled = n < 2; $('rgo').textContent = n < 2 ? 'Esperando a tus colegas' : `Ya estamos los ${n}`; }; paint();
-  $('rgo').onclick = showGroup;
+  $('rgo').onclick = () => { prime(); showGroup(); };
   camera(t => {
     if (!RM || RM.start) return; const p = readPerson(t, y); if (!p) { if (t.startsWith('BG1')) $('re').textContent = 'Ese es el código de otra sala.'; return; }
     if (!p.x || !p.x.c) { $('re').textContent = `${p.name} no tiene cervezas en ${y}.`; return; }
@@ -60,7 +60,7 @@ function showGroup() {
   RM.start = Date.now() + (22 + 7 * RM.P.length) * 1000; $('rt').textContent = 'Escanead esto';
   rb(`<canvas id="rq" class="qr" role="img" aria-label="Código de la sala"></canvas><p class="cd" id="rc" role="timer"></p>${nam(RM.P)}<p>Escaneadlo antes de que llegue a cero. Si alguien se queda fuera, volved a crear la sala.</p>`);
   const me = RM; (function turn() { if (RM !== me) return; qr($('rq'), `BG1|${sid}|${i}|${n}|${Math.round((me.start - Date.now()) / 100)}|${ch.slice(i * sz, i * sz + sz).join('')}`); i = (i + 1) % n; setTimeout(turn, n > 1 ? 380 : 700); })();
-  countdown(() => { const { y, P, start } = me; $('room').close(); play(y, P, start); });
+  countdown(() => { const { y, P, start } = me; $('room').close(); play(y, P, start, true); });
 }
 function countdown(go) { const me = RM; (function t() { if (RM !== me) return; const s = Math.ceil((me.start - Date.now()) / 1000); if (s <= 0) { $('rc').textContent = 'En marcha'; return go(); } $('rc').textContent = secs(s); setTimeout(t, 120); })(); }
 function joinRoom() {
@@ -68,7 +68,7 @@ function joinRoom() {
   RM = {}; $('rt').textContent = 'Enseña tu código'; $('room').showModal(); awake(true);
   rb(`<p>Que lo escanee quien ha creado la sala.</p><canvas id="rq" class="qr" role="img" aria-label="Tu código"></canvas><button class="btn wide amb" id="rgo">Ya me ha escaneado</button>`); qr($('rq'), myCode());
   $('rgo').onclick = () => {
-    $('rt').textContent = 'Escanea la sala'; rb(`<p>Apunta al código que sale en el móvil de quien ha creado la sala.</p>${lens}<p class="cd" id="rp" role="status"></p>`);
+    prime(); $('rt').textContent = 'Escanea la sala'; rb(`<p>Apunta al código que sale en el móvil de quien ha creado la sala.</p>${lens}<p class="cd" id="rp" role="status"></p>`);
     const me = RM; let sid = '', got = [];
     camera(t => {
       if (RM !== me || me.P) return; const m = /^BG1\|(\w+)\|(\d+)\|(\d+)\|(-?\d+)\|([\s\S]*)$/.exec(t); if (!m) { if (t.startsWith('BP1')) $('rp').textContent = 'Ese es el código de un colega'; return; }
@@ -83,13 +83,15 @@ $('room').addEventListener('close', () => { stopCam(); RM = null; if (!$('wrap')
 
 /* ---------- el show ---------- */
 let SY = null;
-function play(y, P, start) {
+/* la música solo sale del móvil que ha creado la sala: varios a la vez, con décimas de diferencia, sonarían fatal */
+function play(y, P, start, host) {
+  P = P.map(p => person(p.id, p.name, unpack(pack({ ...p, y })))); // lo mismo, y redondeado igual, en todos los móviles
   S.group = { y, P }; S.room = [...new Set([...(S.room || []), y])]; store(); if (tab === 'pals' || tab === 'home') render();
-  const g = gslides(y, P); let t = 0; startWrap(y, g); if (start) { SY = { start, ends: g.map(s => t += s[2]) }; $('wrap').classList.add('sync'); awake(true); beat(); }
+  const g = gslides(y, P); let t = 0; startWrap(y, g, start && !host); if (start) { SY = { start, ends: g.map(s => t += s[2]) }; $('wrap').classList.add('sync'); awake(true); beat(); }
 }
 function beat() {
   if (!SY || !$('wrap').open) return; const t = (Date.now() - SY.start) / 1000, last = W.length - 1; let i = SY.ends.findIndex(e => t < e); if (i < 0) i = last;
-  if (i !== wi) { wi = i; show(); } if (i >= last) { SY = null; $('wrap').classList.remove('sync'); return; } setTimeout(beat, 100);
+  if (i !== wi) { wi = i; show(); } const left = SY.ends[i] - t; if (left < 6.9 && SY.roll !== i && document.querySelector('#sl .qz') && left > 5) { SY.roll = i; fx('roll'); } if (left < 4.500 && i < last) reveal(); if (i >= last) { SY = null; $('wrap').classList.remove('sync'); return; } setTimeout(beat, 100);
 }
 $('wrap').addEventListener('close', () => { SY = null; $('wrap').classList.remove('sync'); awake(false); });
 
@@ -99,18 +101,24 @@ const people = a => a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' y 
 function gslides(y, P) {
   const o = [], sl = (cl, s, h, x = '') => o.push([cl, `<div class="in">${h}</div>${x}`, s]), R = [...P].sort((a, b) => b.c - a.c), tot = P.reduce((a, p) => a + p.c, 0), L = P.reduce((a, p) => a + p.l, 0) / 1000, me = R.findIndex(p => p.id === myId());
   sl('g has', 6, `<h1>El Wrapped de la barra</h1><p>${esc(people(P.slice(0, 12).map(p => p.name)))}, esto es lo que ha dado de sí vuestro ${y}.</p>`, echo('Salud'));
+  QS = {}; const r = dice(y + P.map(p => p.id).join('')), a4 = amounts(tot, r); if (a4) sl('l', 14, quiz('t', '¿Cuántas cervezas lleváis entre todos?', ...a4));
+  const who = (id, cl, q, best, f, x) => { const o4 = among(P, best, r); sl(cl, 15, quiz(id, q, o4.map(p => p.name), o4.flatMap((p, i) => f(p) ? [i] : []), x)); };
   const gap = daysIn(y) * 1440 / tot; sl('k', 8, `<h2>Entre todos</h2><div class="n s" data-n="${tot}">${es(tot)}</div><h2>cervezas</h2><p>Una cada ${gap < 90 ? es(gap) + ' minutos' : es(gap / 60) + ' horas'}, día y noche, todo el año.</p>`);
   const kg = Math.min(16, Math.ceil(L / 50)); sl('a', 8, `<h2>En litros son</h2><div class="n s" data-n="${Math.round(L)}">${es(L)}</div><p>${L >= 50 ? `Os habéis ventilado ${es(Math.floor(L / 50))} ${L < 100 ? 'barril' : 'barriles'} de bar.` : 'Ni un barril de bar entre todos. Hay margen.'}</p><div class="kegs many">${Array.from({ length: kg }, (_, i) => `<div><i style="--i:${i * 3};height:${Math.min(1, L / 50 - i) * 100}%"></i></div>`).join('')}</div>`);
-  sl('r', 6, `<h1>¿Quién ha bebido más?</h1><p>Miraos a los ojos. Alguien aquí ya lo sabe.</p>`);
+  who('r', 'r', '¿Quién ha bebido más?', R[0], p => p.c === R[0].c);
   const top = R.slice(0, 8); sl('l', 5 + top.length, `<h2>La clasificación</h2><div class="bars rev">${top.map((p, i) => `<div class="bar${i === me ? ' me' : ''}" style="--d:${top.length - 1 - i}"><div class="t"><span>${i + 1}. ${esc(p.name)}</span><span>${es(p.c)}</span></div><i style="width:${p.c / R[0].c * 100}%"></i></div>`).join('')}</div>${R.length > 8 ? `<p>Y ${R.length - 8} más que saben beber con calma.</p>` : ''}`);
   const M = MN.map((_, i) => P.reduce((a, p) => a + p.m[i], 0)), bm = M.indexOf(Math.max(...M)); sl('c', 8, `<h2>${MN[bm]} fue vuestro mes</h2>${cols(M, MN.map(m => m[0]))}<p>${cer(M[bm])} entre todos.</p>`);
+  const mk = Math.max(...P.map(p => p.m[bm])); who('m', 'a', `¿Quién mandó en ${MN[bm].toLowerCase()}?`, P.find(p => p.m[bm] === mk), p => p.m[bm] === mk);
   sl('k', 11, `<h2>Quién mandó cada mes</h2><div class="kings">${M.map((v, i) => { const w = v && [...P].sort((a, b) => b.m[i] - a.m[i])[0]; return `<span>${MN[i].slice(0, 3)}</span><b>${w ? esc(w.name) : 'Nadie'}</b><strong>${w ? w.m[i] : 0}</strong>`; }).join('')}</div>`);
-  const B = {}; P.forEach(p => p.b.forEach(([n, v]) => B[n] = (B[n] || 0) + v)); const tb = topOf(B); if (tb.length) sl('a', 8, `<h2>La cerveza de la barra es ${esc(tb[0][0])}</h2>${bars(tb.slice(0, 5))}<p>Contando las favoritas de cada uno.</p>`);
+  const B = {}; P.forEach(p => p.b.forEach(([n, v]) => B[n] = (B[n] || 0) + v)); const tb = topOf(B); if (tb.length > 2) { const o4 = among(tb.slice(0, 7), tb[0], r); sl('l', 14, quiz('b', '¿Cuál es la cerveza de la barra?', o4.map(x => x[0]), o4.flatMap((x, i) => x[1] === tb[0][1] ? [i] : []))); } if (tb.length) sl('a', 8, `<h2>La cerveza de la barra es ${esc(tb[0][0])}</h2>${bars(tb.slice(0, 5))}<p>Contando las favoritas de cada uno.</p>`);
   sl('g', 6 + Math.min(8, P.length), `<h2>Qué cervecero es cada uno</h2><div class="kinds2">${R.slice(0, 8).filter(p => p.k[0]).map(p => `<div>${draw(p.k[0][0])}<span><b>${esc(p.name)}</b>${K[p.k[0][0]][4]}</span></div>`).join('')}</div>`);
+  const sp = mix(P, r)[0]; who('w', 'c guess', '¿De quién es este año?', sp, p => p.id === sp.id, `${cols(sp.m, MN.map(m => m[0]))}${sp.b[0] ? `<p>Su cerveza es ${esc(sp.b[0][0])}.</p>` : ''}`);
   const pr = []; for (let i = 0; i < P.length; i++) for (let j = i + 1; j < P.length; j++) pr.push([alike(P[i], P[j]), P[i], P[j]]); pr.sort((a, b) => b[0] - a[0]); const [s1, a, b] = pr[0], [s2, c, d] = pr.at(-1);
   sl('l', 10, `<h2>Almas gemelas</h2><h1 class="pairn">${esc(a.name)} y ${esc(b.name)}</h1><p>Beben lo mismo y en los mismos meses: se parecen un ${es(s1 * 100)} %.</p>${pr.length > 1 ? `<h2 style="margin-top:1em">Y la noche y el día</h2><p>${esc(c.name)} y ${esc(d.name)}, con un ${es(s2 * 100)} %.</p>` : ''}`);
+  sl('l', 16, pourSlide());
   sl('r', 13, `<h2>Premios de la barra</h2><div class="big">${awards(P)}</div>`);
   if (me >= 0) sl('k', 7, `<h2>${esc(R[me].name)}, tú has puesto el</h2><div class="n s">${es(R[me].c / tot * 100)} %</div><p>${cer(R[me].c)}. Quedas ${me + 1}.º de ${R.length}.</p>`);
+  o.push(['g', scoreSlide(true), 15]);
   sl('a', 1, `<h2>La barra ${y}</h2><div class="big">${[[es(tot), 'cervezas'], [es(L) + ' L', 'en total'], [R[0].name, `en cabeza, con ${es(R[0].c)}`], [MN[bm], `vuestro mes, con ${es(M[bm])}`], ...(tb[0] ? [[tb[0][0], 'la cerveza de la barra']] : []), [String(P.length), 'colegas']].map(x => fact(...x)).join('')}</div><button class="btn wide" id="gimg" style="margin-top:22px">Compartir la clasificación</button>`);
   return o;
 }
