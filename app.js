@@ -15,26 +15,31 @@ const dkey = t => { const d = new Date(t); return `${d.getFullYear()}-${d.getMon
 const APP = window.Android; // solo existe dentro del APK
 const barra = c => { document.querySelector('meta[name=theme-color]').content = c; APP?.barra(c); };
 const calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
+const DISP = "'Alfa Slab One',Rockwell,'Roboto Slab',Georgia,serif", fonts = () => Promise.all([`400 40px ${DISP}`, "700 40px 'Oleo Script'", "700 40px 'Cabin Sketch'"].map(f => document.fonts?.load(f, '0aé'))).catch(() => { });
 const VASO = 5000; // mililitros que caben en el vaso del juego
 
 /* ---------- tipos: nombre, plural, ml, dibujo, personalidad ---------- */
-const bottle = (w, y) => `<path class="b" d="M${20 - w * .3} ${y}h${w * .6}v11q0 4 ${w * .2} 8v${50 - y - 19}q0 3-3 3H${20 - w / 2 + 3}q-3 0-3-3V${y + 19}q${w * .2}-4 ${w * .2}-8z"/><path d="M${20 - w / 2} ${y + 26}h${w}"/>`;
-const glass = (t, b, y) => `<path class="b" d="M${20 - t / 2} ${y}h${t}L${20 + b / 2} 53H${20 - b / 2}z"/><path class="f" d="M${20 - t / 2} ${y}h${t}l-.6 8H${20 - t / 2 + .6}z"/>`;
-const can = (w, y) => `<path class="b" d="M${20 - w / 2 + 2} ${y}h${w - 4}l2 4v${45 - y}l-2 4H${20 - w / 2 + 2}l-2-4V${y + 4}z"/><path d="M${20 - w / 2} ${y + 5}h${w}"/>`;
+/* dibujos por capas: color, sombra a la derecha, brillo a la izquierda */
+const SH = 'fill="#21150f" fill-opacity=".2" stroke="none"', HL = 'stroke="#fff" stroke-opacity=".75" stroke-width="2.2"', BEER = '#F7AB00', FOAM = '#FFF6E0';
+const bottle = (w, y, v) => { const n = w * .54, a = 20 - n / 2, b = 20 - w / 2, h = 34 - y, l = y + 19 + h * .24, q = `M${a} ${y}h${n}v11q0 4 ${(w - n) / 2} 8v${50 - y - 19}q0 3-3 3H${b + 3}q-3 0-3-3V${y + 19}q${(w - n) / 2}-4 ${(w - n) / 2}-8z`; return `<path d="${q}" fill="${v}"/><path d="M${20 + n * .18} ${y}h${n * .32}v11q0 4 ${(w - n) / 2} 8v${50 - y - 19}q0 3-3 3h-${w * .16}q3 0 3-3V${y + 19}q0-3-${w * .12}-8z" ${SH}/><path d="M${b} ${l}h${w}v${h * .47}H${b}z" fill="${FOAM}"/><path d="M${b + 1.2} ${l + h * .17}h${w - 2.4}v${h * .14}H${b + 1.2}z" fill="#C5301C" stroke="none"/><path d="M${b + 3.600} ${y + 21}v${Math.max(1, l - y - 24)}M${a + 2.700} ${y + 6}v4" ${HL}/><path d="M${a - 1.200} ${y - 1.500}h${n + 2.400}v4.500h-${n + 2.400}z" fill="#F7AB00"/>`; };
+const foam = (t, y) => `<path d="M${20 - t / 2} ${y + 7}V${y + 1}q-1.500-5 3.500-5 1.500-4 ${t * .28}-2.500 ${t * .16}-3 ${t * .32} 0 6-1 5 4 3 1 1.200 3.500v6q-3 2.500-${t / 4} 1t-${t / 4} 0-${t / 4} .5-${t / 4 - .8}-1z" fill="${FOAM}"/>`;
+const glass = (t, b, y) => `<path d="M${20 - t / 2} ${y}h${t}L${20 + b / 2} 53H${20 - b / 2}z" fill="${BEER}"/><path d="M${20 + t * .2} ${y}h${t * .3}L${20 + b / 2} 53h-${b * .28}z" ${SH}/><path d="M${20 - t / 2 + 4} ${y + 13}L${20 - b / 2 + 3.700} 46" ${HL}/>${foam(t, y)}`;
+const can = (w, y, v) => { const x = 20 - w / 2, h = 49 - y; return `<path d="M${x + 2} ${y}h${w - 4}l2 4v${h - 4}l-2 4H${x + 2}l-2-4V${y + 4}z" fill="${v}"/><path d="M${x} ${y + h * .42}l${w}-${h * .16}v${h * .34}l-${w} ${h * .16}z" fill="${FOAM}" stroke="none"/><path d="M${20 + w * .22} ${y}h${w * .28 - 2}l2 4v${h - 4}l-2 4h-${w * .28 - 2}z" ${SH}/><path d="M${x + 2} ${y}h${w - 4}l2 4H${x}z" fill="#DDE3E6"/><path d="M${x + 4} ${y + 9}v${h - 15}" ${HL}/><path d="M${x} ${y + 4}h${w}"/>`; };
+const VE = '#1F7A4A', MA = '#8A4B16';
 const K = {
   cana: ['Caña', 'Cañas', 200, glass(17, 13, 27), 'De caña en caña'],
-  botellin: ['Botellín', 'Botellines', 200, bottle(15, 18), 'Botellinero'],
-  tercio: ['Tercio', 'Tercios', 330, bottle(17, 6), 'Terciopelo'],
-  lata: ['Lata', 'Latas', 330, can(20, 21), 'Dar la lata'],
-  copa: ['Copa', 'Copas', 250, '<path class="b" d="M9 12h22q0 21-11 22Q9 33 9 12z"/><path class="f" d="M9 12h22l-.6 7H9.600z"/><path d="M20 34v18M12 53h16"/>', 'Copa y puro'],
+  botellin: ['Botellín', 'Botellines', 200, bottle(16, 18, MA), 'Botellinero'],
+  tercio: ['Tercio', 'Tercios', 330, bottle(18, 6, VE), 'Terciopelo'],
+  lata: ['Lata', 'Latas', 330, can(20, 21, '#C5301C'), 'Dar la lata'],
+  copa: ['Copa', 'Copas', 250, '<path d="M20 34v18"/><path d="M9 12h22q0 21-11 22Q9 33 9 12z" fill="#F7AB00"/><path d="M25 12h6q0 18-9 21.500 4-6 3-21.500z" ' + SH + '/><path d="M13 21q.5 5 3 7.500" ' + HL + '/>' + foam(22, 12) + '<path d="M12 53q1-3 8-3t8 3z" fill="#DDE3E6"/>', 'Copa y puro'],
   doble: ['Doble', 'Dobles', 400, glass(21, 15, 11), 'Doble o nada'],
-  jarra: ['Jarra', 'Jarras', 500, '<path d="M27 21h8v20h-8"/><path class="b" d="M6 12h21v41H6z"/><path class="f" d="M6 12h21v9H6z"/>', 'Jarra y pedal'],
-  pinta: ['Pinta', 'Pintas', 568, '<path class="b" d="M8 6h24q-1 12-4 19l-1 28H13l-1-28Q9 18 8 6z"/><path class="f" d="M8 6h24l-.8 8H8.800z"/>', 'Pintoresco'],
-  yonkilata: ['Yonkilata', 'Yonkilatas', 500, can(20, 8), 'Medio litro de fe'],
-  litrona: ['Litrona', 'Litronas', 1000, bottle(24, 3), 'Alma de parque'],
-  otra: ['Otra', 'Otras', 330, glass(22, 18, 20) + '<path d="M17 35q0-4 3-4t3 3q0 2-3 4M20 43v.1"/>', 'Inclasificable'],
+  jarra: ['Jarra', 'Jarras', 500, '<path d="M27 21h5q4 0 4 4v12q0 4-4 4h-5" stroke-width="6.500"/><path d="M27 21h5q4 0 4 4v12q0 4-4 4h-5" stroke="#DDEBE6" stroke-width="2.200"/><path d="M6 13h21v37q0 3-3 3H9q-3 0-3-3z" fill="#F7AB00"/><path d="M20.500 13H27v37q0 3-3 3h-5q1.500 0 1.500-3z" ' + SH + '/><path d="M10.500 26v20M16 27v18" ' + HL + '/><g transform="translate(-3.500 0)">' + foam(21, 13) + '</g>', 'Jarra y pedal'],
+  pinta: ['Pinta', 'Pintas', 568, '<path d="M8 8h24q-1 11-4 18l-1 27H13l-1-27Q9 19 8 8z" fill="#F7AB00"/><path d="M25 8h7q-1 11-4 18l-1 27h-5l1-27q2-7 2-18z" ' + SH + '/><path d="M12.500 19q.7 4 3 8l.5 18" ' + HL + '/>' + foam(24, 8), 'Pintoresco'],
+  yonkilata: ['Yonkilata', 'Yonkilatas', 500, can(20, 8, '#1B4A98'), 'Medio litro de fe'],
+  litrona: ['Litrona', 'Litronas', 1000, bottle(24, 4, MA), 'Alma de parque'],
+  otra: ['Otra', 'Otras', 330, glass(22, 18, 20) + '<path d="M16.500 32q0-4 3.500-4t3.500 3.500q0 2-3.500 4.500M20 42v.1" stroke-width="3"/>', 'Inclasificable'],
 };
-const draw = k => `<svg viewBox="0 0 40 56" aria-hidden="true" fill="none" stroke="#111010" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round">${K[k][3].replace(/class="b"/g, 'fill="#FFB000"').replace(/class="f"/g, 'fill="#FBF4E4"')}</svg>`;
+const draw = (k, i = 0) => `<svg viewBox="0 0 40 56" style="--i:${i}" aria-hidden="true" fill="none" stroke="#21150F" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round">${K[k][3]}</svg>`;
 const kn = (k, n = 1) => K[k][n === 1 ? 0 : 1];
 const BRANDS = ['Mahou', 'Estrella Galicia', 'Cruzcampo', 'San Miguel', 'Estrella Damm', 'Amstel', 'Heineken', 'Alhambra', 'Ámbar', '1906', 'El Águila', 'Super Bock', 'Victoria', 'Desperados', 'Voll-Damm', 'Moritz', 'Keler', 'Guinness', 'Paulaner', 'Budweiser', 'Coronita', 'Leffe'];
 
@@ -134,7 +139,7 @@ function tick() {
   for (const b of G.bub) { b.y += b.s; b.x += Math.sin(G.t * .05 + b.r * 9) * .0015; }
   for (const d of G.drop) { d.x += d.vx; d.y += d.vy; d.vy += .0007; } G.drop = G.drop.filter(d => d.y < 1.1);
   if (G.full && !G.wait && G.lv > .97) {
-    for (let i = 0; i < 60; i++) G.drop.push({ x: .2 + Math.random() * .6, y: .14, vx: (Math.random() - .5) * .014, vy: -.008 - Math.random() * .016, r: 3 + Math.random() * 6, c: Math.random() < .5 ? '#FBF4E4' : '#FFB000' });
+    for (let i = 0; i < 60; i++) G.drop.push({ x: .2 + Math.random() * .6, y: .14, vx: (Math.random() - .5) * .014, vy: -.008 - Math.random() * .016, r: 3 + Math.random() * 6, c: Math.random() < .5 ? '#FFF6E0' : '#F7AB00' });
     G.wait = 60; G.pour = 0; toast(G.full.n === 1 ? "¡Primer vaso lleno del año!" : `¡Vaso lleno! Ya van ${G.full.n} este año`); navigator.vibrate?.([60, 50, 120]);
   } else if (G.wait && !--G.wait) { G.to = G.full.lv; G.full = null; }
 }
@@ -146,40 +151,60 @@ function pourTo(ml, animate) {
   if (calm) frame();
 }
 const cv = $('cv'), cx = cv.getContext('2d');
+/* siempre las mismas gotas de vaho en el cristal */
+const DEW = Array.from({ length: 34 }, (_, i) => { const r = n => (Math.sin(i * 91.7 + n * 37.3) * 43758.5 % 1 + 1) % 1; return [r(1) * .92 - .46, r(2), 1 + r(3) * 2.3]; });
 function frame() {
   const W = cv.clientWidth, H = cv.clientHeight, dp = Math.min(3, devicePixelRatio || 1); if (!W || !H) return;
   if (cv.width !== Math.round(W * dp) || cv.height !== Math.round(H * dp)) { cv.width = Math.round(W * dp); cv.height = Math.round(H * dp); }
-  cx.setTransform(dp, 0, 0, dp, 0, 0); cx.clearRect(0, 0, W, H);
-  const tp = H * .1, bt = H - 6, gh = bt - tp, tw = Math.min(W * .68, gh * .84), bw = tw * .86, mx = W / 2 - tw * .1, half = y => (tw + (bw - tw) * (y - tp) / gh) / 2;
-  const { h, N } = G;
-  const sy = bt - (gh * .9) * G.lv, X = i => mx - tw / 2 + tw * i / (N - 1), Sy = i => sy - h[i] + (calm ? 0 : Math.sin(G.t * .035 + i * .28) * 2.2);
-  const shape = () => { const r = 20; cx.beginPath(); cx.moveTo(mx - tw / 2, tp); cx.lineTo(mx + tw / 2, tp); cx.lineTo(mx + bw / 2 + r * .02, bt - r); cx.quadraticCurveTo(mx + bw / 2, bt, mx + bw / 2 - r, bt); cx.lineTo(mx - bw / 2 + r, bt); cx.quadraticCurveTo(mx - bw / 2, bt, mx - bw / 2, bt - r); cx.closePath(); };
-  // asa
-  cx.lineJoin = cx.lineCap = 'round'; cx.strokeStyle = '#111010'; const hx = mx + half(tp + gh * .3) - 4, hw = tw * .27;
-  const handle = () => { cx.beginPath(); cx.moveTo(hx, tp + gh * .22); cx.lineTo(hx + hw * .55, tp + gh * .22); cx.quadraticCurveTo(hx + hw, tp + gh * .22, hx + hw, tp + gh * .34); cx.lineTo(hx + hw * .94, tp + gh * .56); cx.quadraticCurveTo(hx + hw * .9, tp + gh * .7, hx + hw * .5, tp + gh * .7); cx.lineTo(hx - 3, tp + gh * .7); };
-  cx.lineWidth = 27; handle(); cx.stroke(); cx.lineWidth = 13; cx.strokeStyle = '#FBF4E4'; handle(); cx.stroke();
-  // interior
-  cx.save(); shape(); cx.fillStyle = '#E6DBFF'; cx.fill(); cx.clip();
-  if (G.pour > 0) { cx.fillStyle = '#FFB000'; const sw = 15 + Math.sin(G.t * .6) * 2; cx.fillRect(mx - sw / 2, 0, sw, Math.max(0, sy + 10)); }
+  cx.setTransform(dp, 0, 0, dp, 0, 0); cx.clearRect(0, 0, W, H); cx.lineJoin = cx.lineCap = 'round';
+  const tp = H * .11, bt = H - 17, gh = bt - tp, tw = Math.min(W * .66, gh * .8), bw = tw * .9, mx = W / 2 - tw * .11, wl = tw * .045, gb = gh * .075, TAU = 7, ell = tw * .045;
+  const L = y => { const k = (y - tp) / gh; return (tw + (bw - tw) * k) / 2; }, hg = (a, x0, x1) => { const g = cx.createLinearGradient(x0, 0, x1, 0); a.forEach(([p, c]) => g.addColorStop(p, c)); return g; };
+  const { h, N } = G, fl = bt - gb, sy = fl - (gh * .86) * G.lv, X = i => mx - tw / 2 + tw * i / (N - 1), Sy = i => sy - h[i] + (calm ? 0 : Math.sin(G.t * .035 + i * .28) * 2.2);
+  /* vaso: boca en elipse, culo redondeado */
+  const shape = (d, b) => { const t = tw / 2 - d, u = bw / 2 - d, r = Math.max(6, 20 - d); cx.beginPath(); cx.moveTo(mx - t, tp); cx.ellipse(mx, tp, t, ell, 0, Math.PI, 0, true); cx.lineTo(mx + u, b - r); cx.quadraticCurveTo(mx + u, b, mx + u - r, b + 1); cx.quadraticCurveTo(mx, b + ell * .8, mx - u + r, b + 1); cx.quadraticCurveTo(mx - u, b, mx - u, b - r); cx.closePath(); };
+  /* sombra y posavasos */
+  cx.fillStyle = '#1a0a0299'; cx.beginPath(); cx.ellipse(mx + 6, bt + 7, bw * .74, 10, 0, 0, TAU); cx.fill();
+  cx.fillStyle = '#b9a57a'; cx.beginPath(); cx.ellipse(mx, bt + 5, bw * .65, 9.500, 0, 0, TAU); cx.fill(); cx.fillStyle = '#FFF6E0'; cx.beginPath(); cx.ellipse(mx, bt + 2.500, bw * .65, 9.500, 0, 0, TAU); cx.fill(); cx.strokeStyle = '#C5301C'; cx.lineWidth = 2.500; cx.beginPath(); cx.ellipse(mx, bt + 2.500, bw * .61, 7.500, 0, 0, TAU); cx.stroke();
+  /* asa: tubo de vidrio */
+  const hx = mx + L(tp + gh * .3) - 5, hw = tw * .3, asa = d => { const a = tp + gh * .2, b = tp + gh * .72; cx.beginPath(); cx.moveTo(hx, a); cx.lineTo(hx + hw * .5, a); cx.quadraticCurveTo(hx + hw, a, hx + hw, a + gh * .14); cx.lineTo(hx + hw * .95, b - gh * .16); cx.quadraticCurveTo(hx + hw * .9, b, hx + hw * .45, b); cx.lineTo(hx - 4, b); }, tk = Math.max(17, tw * .115);
+  asa(); cx.strokeStyle = '#06231c80'; cx.lineWidth = tk + 5; cx.stroke(); cx.strokeStyle = '#dff3ea'; cx.lineWidth = tk + 1; cx.stroke(); cx.strokeStyle = '#6fa593'; cx.lineWidth = tk * .72; cx.stroke(); cx.strokeStyle = '#a9d0c0'; cx.lineWidth = tk * .4; cx.stroke();
+  cx.save(); cx.translate(-tk * .2, -tk * .22); asa(); cx.strokeStyle = '#ffffffd9'; cx.lineWidth = tk * .13; cx.stroke(); cx.restore();
+  /* pared de vidrio */
+  shape(0, bt); cx.fillStyle = hg([[0, '#e4f5ee'], [.05, '#86b3a3'], [.12, '#b9dace66'], [.5, '#cfe9df3d'], [.88, '#a5cbbd66'], [.95, '#6d9c8b'], [1, '#d6eee4']], mx - tw / 2, mx + tw / 2); cx.fill();
+  /* por dentro */
+  cx.save(); shape(wl, fl); cx.clip(); cx.fillStyle = '#0b3a2f40'; cx.fillRect(0, 0, W, H);
+  if (G.pour > 0) { const sw = 17 + Math.sin(G.t * .6) * 2; cx.fillStyle = hg([[0, '#D98200'], [.4, '#FFD36B'], [1, '#D98200']], mx - sw / 2, mx + sw / 2); cx.fillRect(mx - sw / 2, 0, sw, Math.max(0, sy + 10)); }
   if (G.lv > .002) {
-    cx.beginPath(); cx.moveTo(X(0), bt + 5); for (let i = 0; i < N; i++) cx.lineTo(X(i), Sy(i)); cx.lineTo(X(N - 1), bt + 5); cx.closePath(); cx.fillStyle = '#FFB000'; cx.fill();
-    cx.fillStyle = '#FFD978'; G.bub = G.bub.filter(b => bt - 4 - b.y > sy + 8); for (const b of G.bub) { cx.beginPath(); cx.arc(mx + b.x * bw, bt - 4 - b.y, b.r, 0, 7); cx.fill(); }
-    const fo = Math.min(gh * .075, 8 + G.lv * gh * .3); cx.fillStyle = '#FBF4E4'; cx.beginPath(); cx.moveTo(X(0), Sy(0) + fo * .35); for (let i = 0; i < N; i++) cx.lineTo(X(i), Sy(i) + fo * (.35 + .16 * Math.sin(i * 1.1))); for (let i = N - 1; i >= 0; i--) cx.lineTo(X(i), Sy(i) - fo * .6); cx.closePath(); cx.fill();
-    for (let i = 0; i < N; i += 3) { cx.beginPath(); cx.arc(X(i), Sy(i) - fo * .5, fo * (.45 + .22 * Math.abs(Math.sin(i * 2.3))), 0, 7); cx.fill(); }
+    cx.beginPath(); cx.moveTo(X(0), bt + 9); for (let i = 0; i < N; i++) cx.lineTo(X(i), Sy(i)); cx.lineTo(X(N - 1), bt + 9); cx.closePath(); cx.fillStyle = hg([[0, '#A85400'], [.13, '#E08A00'], [.36, '#FFBE2E'], [.5, '#FFD15C'], [.66, '#FBB01A'], [.88, '#D98200'], [1, '#9C4D00']], mx - tw / 2, mx + tw / 2); cx.fill();
+    const lz = cx.createLinearGradient(0, sy, 0, fl); lz.addColorStop(0, '#fff3c44d'); lz.addColorStop(.35, '#fff3c400'); lz.addColorStop(1, '#7a35004d'); cx.fillStyle = lz; cx.fillRect(mx - tw / 2, sy, tw, fl - sy + 12);
+    G.bub = G.bub.filter(b => fl - 4 - b.y > sy + 8); for (const b of G.bub) { const x = mx + b.x * bw * .94, y = fl - 4 - b.y; cx.fillStyle = '#fff2c466'; cx.beginPath(); cx.arc(x, y, b.r, 0, TAU); cx.fill(); cx.fillStyle = '#ffffffd9'; cx.beginPath(); cx.arc(x - b.r * .3, y - b.r * .35, b.r * .34, 0, TAU); cx.fill(); }
+    const fo = Math.min(gh * .1, 9 + G.lv * gh * .3), fg = cx.createLinearGradient(0, sy - fo, 0, sy + fo * .6); fg.addColorStop(0, '#FFFDF6'); fg.addColorStop(.6, '#FFF1D0'); fg.addColorStop(1, '#F0CF93'); cx.fillStyle = fg;
+    cx.beginPath(); cx.moveTo(X(0), Sy(0) + fo * .35); for (let i = 0; i < N; i++) cx.lineTo(X(i), Sy(i) + fo * (.36 + .17 * Math.sin(i * 1.1))); for (let i = N - 1; i >= 0; i--) cx.lineTo(X(i), Sy(i) - fo * .62); cx.closePath(); cx.fill();
+    for (let i = 0; i < N; i += 2) { cx.beginPath(); cx.arc(X(i), Sy(i) - fo * .55, fo * (.34 + .26 * Math.abs(Math.sin(i * 2.3))), 0, TAU); cx.fill(); }
+    for (let i = 1; i < N; i += 2) { const r = fo * (.07 + .07 * Math.abs(Math.sin(i * 5.1))), y = Sy(i) - fo * (.1 + .5 * Math.abs(Math.sin(i * 3.7))); cx.fillStyle = '#d9ae6a5c'; cx.beginPath(); cx.arc(X(i), y, r, 0, TAU); cx.fill(); cx.fillStyle = '#ffffffb3'; cx.beginPath(); cx.arc(X(i) - r * .3, y - r * .4, r * .45, 0, TAU); cx.fill(); }
   }
-  cx.fillStyle = '#ffffff66'; cx.beginPath(); cx.roundRect(mx - tw * .4, tp + gh * .1, tw * .05, gh * .62, 9); cx.fill();
-  cx.restore(); cx.strokeStyle = '#111010'; cx.lineWidth = 8; shape(); cx.stroke();
-  if (G.pour > 0) { cx.fillStyle = '#FFB000'; cx.fillRect(mx - 7, 0, 14, tp + 3); }
-  for (const d of G.drop) { cx.fillStyle = d.c; cx.beginPath(); cx.arc(d.x * W, d.y * H, d.r, 0, 7); cx.fill(); }
-  // cifra
-  const s = es(Math.round(G.num)); let f = gh * .42; cx.font = `900 ${f}px Montserrat,Roboto,Arial,sans-serif`; cx.letterSpacing = '-.05em'; const mw = cx.measureText(s).width; if (mw > bw * .78) f *= bw * .78 / mw; f *= 1 + .16 * Math.sin(Math.min(1, G.pop) * Math.PI);
-  cx.font = `900 ${f}px Montserrat,Roboto,Arial,sans-serif`; cx.fillStyle = '#111010'; cx.textAlign = 'center'; cx.textBaseline = 'alphabetic'; const by = tp + gh * .57 + f * .3; cx.fillText(s, mx - f * .02, by);
-  cx.letterSpacing = '0px'; cx.font = `800 ${Math.min(20, gh * .07)}px Montserrat,Roboto,Arial,sans-serif`; cx.fillText(G.label === 1 ? 'cerveza' : 'cervezas', mx, by + Math.min(32, gh * .11));
+  cx.restore();
+  /* caras talladas del cristal */
+  cx.save(); shape(0, bt); cx.clip(); const n = 5, ft = tp + gh * .15, fb = bt - gb * .9;
+  for (let i = 0; i < n; i++) { const a = (i + .1) / n - .5, b = (i + .9) / n - .5, x0 = mx + a * tw * .93, x1 = mx + b * tw * .93, y0 = mx + a * bw * .93, y1 = mx + b * bw * .93, r = (x1 - x0) * .42; cx.beginPath(); cx.moveTo(x0, ft + r); cx.quadraticCurveTo((x0 + x1) / 2, ft - r * .7, x1, ft + r); cx.lineTo(y1, fb - r * .6); cx.quadraticCurveTo((y0 + y1) / 2, fb + r * .4, y0, fb - r * .6); cx.closePath(); cx.fillStyle = hg([[0, '#ffffff38'], [.28, '#ffffff0a'], [.8, '#00000000'], [1, '#3a16002e']], x0, x1); cx.fill(); cx.strokeStyle = '#ffffff40'; cx.lineWidth = 1.500; cx.stroke(); }
+  /* culo grueso y vaho */
+  cx.fillStyle = hg([[0, '#6d9c8b'], [.2, '#e8f7f1e6'], [.5, '#a9cfc0cc'], [.8, '#f1fbf7e6'], [1, '#6d9c8b']], mx - bw / 2, mx + bw / 2); cx.beginPath(); cx.moveTo(mx - bw / 2, fl + 5); cx.quadraticCurveTo(mx, fl + ell * 1.300 + 4, mx + bw / 2, fl + 5); cx.lineTo(mx + bw / 2, bt + 14); cx.lineTo(mx - bw / 2, bt + 14); cx.fill(); if (G.lv > .02) { cx.fillStyle = '#f7ab0059'; cx.fill(); }
+  if (G.lv > .05) for (const [x, y, r] of DEW) { const Y = fl - y * (fl - sy) * .96; cx.fillStyle = '#fff6'; cx.beginPath(); cx.arc(mx + x * bw, Y, r, 0, TAU); cx.fill(); cx.fillStyle = '#6b33004d'; cx.beginPath(); cx.arc(mx + x * bw + r * .3, Y + r * .4, r * .7, 0, TAU); cx.fill(); }
+  cx.fillStyle = '#ffffff80'; cx.beginPath(); cx.roundRect(mx - tw * .425, tp + gh * .13, tw * .04, gh * .66, 9); cx.fill(); cx.fillStyle = '#ffffff40'; cx.beginPath(); cx.roundRect(mx - tw * .365, tp + gh * .16, tw * .016, gh * .5, 9); cx.fill(); cx.beginPath(); cx.roundRect(mx + tw * .4, tp + gh * .16, tw * .02, gh * .6, 9); cx.fill(); cx.restore();
+  /* boca */
+  cx.strokeStyle = '#f2fbf7'; cx.lineWidth = 3.500; cx.beginPath(); cx.ellipse(mx, tp, tw / 2 - 1, ell, 0, 0, TAU); cx.stroke(); cx.strokeStyle = '#06231c4d'; cx.lineWidth = 1.500; shape(0, bt); cx.stroke();
+  if (G.pour > 0) { cx.fillStyle = hg([[0, '#D98200'], [.4, '#FFD36B'], [1, '#D98200']], mx - 8, mx + 8); cx.fillRect(mx - 8, 0, 16, tp + ell); }
+  /* chapa esmaltada con la cifra: se lee igual con el vaso lleno o vacío */
+  const s = es(Math.round(G.num)), by = tp + gh * .54, rx = bw * .425, ry = Math.min(gh * .215, rx * .66), k = 1 + .1 * Math.sin(Math.min(1, G.pop) * Math.PI), el = (a, b, c) => { cx.beginPath(); cx.ellipse(0, 0, a, b, 0, 0, TAU); cx.fillStyle = c; cx.fill(); };
+  cx.save(); cx.translate(mx, by); cx.scale(k, k); cx.save(); cx.translate(0, 5); el(rx, ry, '#3a160066'); cx.restore(); el(rx, ry, '#FFF6E0'); el(rx - 4, ry - 4, '#8F1D0E'); const rg = cx.createRadialGradient(-rx * .3, -ry * .6, 2, 0, 0, rx); rg.addColorStop(0, '#E2523B'); rg.addColorStop(.55, '#C5301C'); rg.addColorStop(1, '#A02410'); el(rx - 6, ry - 6, rg); cx.strokeStyle = '#F3C566'; cx.lineWidth = 1.800; cx.beginPath(); cx.ellipse(0, 0, rx - 11, ry - 11, 0, 0, TAU); cx.stroke();
+  let f = ry * 1.02; cx.textAlign = 'center'; cx.textBaseline = 'alphabetic'; cx.font = `400 ${f}px ${DISP}`; const mw = cx.measureText(s).width; if (mw > rx * 1.420) f *= rx * 1.420 / mw; cx.font = `400 ${f}px ${DISP}`; cx.fillStyle = '#6d1405'; cx.fillText(s, 0, f * .27 + 3); cx.fillStyle = '#FFF6E0'; cx.fillText(s, 0, f * .27);
+  cx.font = `700 ${Math.max(14, Math.min(23, ry * .27))}px 'Oleo Script',${DISP}`; cx.fillStyle = '#FFD873'; cx.fillText(G.label === 1 ? 'cerveza' : 'cervezas', 0, ry * .62); cx.restore();
+  for (const d of G.drop) { cx.fillStyle = d.c; cx.beginPath(); cx.arc(d.x * W, d.y * H, d.r, 0, TAU); cx.fill(); }
 }
 let ts = 0; const loop = t => { if (tab !== 'home' || calm || $('wrap').open) { G.run = 0; return; } let n = ts ? Math.min(20, Math.round((t - ts) / 16.67 + (G.rest || 0))) : 1; if (ts) G.rest = Math.max(-1, Math.min(1, (t - ts) / 16.67 + (G.rest || 0) - n)); ts = t; while (n-- > 0) tick(); frame(); requestAnimationFrame(loop); };
 const wake = () => { if (calm) return requestAnimationFrame(frame); if (!G.run) { G.run = 1; ts = 0; requestAnimationFrame(loop); } };
 cv.addEventListener('pointerdown', e => { const i = Math.round(e.offsetX / cv.clientWidth * 35); for (let j = -3; j <= 3; j++) if (i + j >= 0 && i + j < 36) G.v[i + j] -= 5 - Math.abs(j); });
-new ResizeObserver(() => calm && frame()).observe(cv); document.fonts?.ready.then(() => calm && frame());
+new ResizeObserver(() => calm && frame()).observe(cv); fonts().then(() => calm && frame());
 
 /* lo último que has pedido y lo que más pides, sin repetir */
 function usual() {
@@ -205,7 +230,7 @@ function home(anim) {
   pourTo(ml, anim); wake();
 }
 $('per').onclick = e => { const p = e.target.dataset.p; if (p) { per = p; home(); } };
-function put(b) { const was = lvls(); S.beers.push(b); if (!store()) { S.beers.pop(); return; } go('home', true); const L = fresh(was), c = spent(b); if (L.length) { navigator.vibrate?.([40, 60, 40, 60, 160]); for (let i = 0; i < 70; i++) G.drop.push({ x: .15 + Math.random() * .7, y: .1, vx: (Math.random() - .5) * .016, vy: -.004 - Math.random() * .014, r: 3 + Math.random() * 6, c: ['#FF5636', '#D6F24B', '#FBF4E4'][i % 3] }); }
+function put(b) { const was = lvls(); S.beers.push(b); if (!store()) { S.beers.pop(); return; } go('home', true); const L = fresh(was), c = spent(b); if (L.length) { navigator.vibrate?.([40, 60, 40, 60, 160]); for (let i = 0; i < 70; i++) G.drop.push({ x: .15 + Math.random() * .7, y: .1, vx: (Math.random() - .5) * .016, vy: -.004 - Math.random() * .014, r: 3 + Math.random() * 6, c: ['#C5301C', '#F7AB00', '#FFF6E0'][i % 3] }); }
   toast(L.length ? `¡Chapa de ${METAL[L[0].lv].toLowerCase()}! ${L[0].name}: ${es(L[0].prev)} ${L[0].unit(L[0].prev)}` : `${b.q > 1 ? b.q + ' ' + kn(b.k, 2).toLowerCase() : kn(b.k)}${b.b ? ' de ' + b.b : ''}${c ? ', ' + eur(c) : ''}`, () => { S.beers = S.beers.filter(x => x.id !== b.id); store(); render(); }); }
 
 /* ---------- apuntar y editar ---------- */
@@ -252,7 +277,7 @@ $('del').onclick = () => { const o = E.old; S.beers = S.beers.filter(x => x.id !
 $('plus').onclick = () => openAdd(null, tab === 'cal' && day ? +new Date(Yr, mon, day, 21) : 0);
 
 /* ---------- meses y días ---------- */
-const mini = f => `<svg viewBox="0 0 38 42" aria-hidden="true"><path d="M28 13h7v17h-8" fill="none" stroke="currentColor" stroke-width="3"/><path d="M4 4h24l-2 35H6z" fill="#FBF4E4"/>${f ? `<path d="M${4 + 2 * (1 - f)} ${39 - 35 * f}h${20 + 4 * f}L26 39H6z" fill="#FFB000"/>` : ''}<path d="M4 4h24l-2 35H6z" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/></svg>`;
+const mini = f => `<svg viewBox="0 0 38 42" aria-hidden="true"><path d="M28 12h4q4 0 4 4v9q0 4-4 4h-5" fill="none" stroke="#21150F" stroke-width="5.500"/><path d="M28 12h4q4 0 4 4v9q0 4-4 4h-5" fill="none" stroke="#DDEBE6" stroke-width="2"/><path d="M4 4h24l-1.500 35h-21z" fill="#E9F1EA"/>${f ? `<path d="M${4 + 1.5 * (1 - f)} ${39 - 35 * f}h${21 + 3 * f}L26.500 39h-21z" fill="#F7AB00"/><path d="M${19 + f} ${39 - 35 * f}h${6 + 2 * f}L26.500 39H19z" fill="#21150f" fill-opacity=".18"/><path d="M${4 + 1.5 * (1 - f)} ${39 - 35 * f}h${21 + 3 * f}v${Math.min(5, 1 + 8 * f)}q-3 2-6 0t-6 0-6 0-${3 + 3 * f} 0z" fill="#fff"/>` : ''}<path d="M9 10l.8 23" stroke="#fff" stroke-opacity=".8" stroke-width="2.2" stroke-linecap="round"/><path d="M4 4h24l-1.500 35h-21z" fill="none" stroke="#21150F" stroke-width="2.600" stroke-linejoin="round"/></svg>`;
 const item = b => `<button class="it" data-id="${esc(b.id)}">${b.f ? fimg(b, 'th') : draw(b.k)}<span><b>${esc(b.b || 'Sin marca')}</b><small>${[kn(b.k, b.q) + (b.ml !== K[b.k][2] ? ` de ${b.ml} ml` : ''), b.s, b.w && 'con ' + b.w, b.pg === 0 ? 'invitada' : spent(b) ? eur(spent(b)) : '', b.n, b.r && '★'.repeat(b.r)].filter(Boolean).map(esc).join(' · ')}</small></span><strong>${b.q}</strong></button>`;
 function cal() {
   const c = calc(Yr), mx = Math.max(1, ...c.m);
@@ -269,6 +294,7 @@ $('days').onclick = e => { const b = e.target.closest('[data-d]'); if (b) { day 
 $('list').onclick = e => { const b = e.target.closest('[data-id]'); if (b) openAdd(S.beers.find(x => x.id === b.dataset.id)); };
 
 /* ---------- datos ---------- */
+const sec = (t, h) => `<section class="sec"><h3>${t}</h3>${h}</section>`;
 const bars = (a, mx, me) => `<div class="bars">${a.map(([n, v, u], i) => `<div class="bar${me === i ? ' me' : ''}" style="--i:${i}"><div class="t"><span>${esc(n)}</span><span>${u ?? es(v)}</span></div><i style="width:${v / (mx || a[0][1] || 1) * 100}%"></i></div>`).join('')}</div>`;
 const cols = (v, l) => { const m = Math.max(1, ...v); return `<div class="cols" style="--n:${v.length}">${v.map((x, i) => `<div class="${x === m ? 'hi' : ''}" style="--i:${i}">${x}<i style="height:${x / m * 76}%"></i>${l[i]}</div>`).join('')}</div>`; };
 const fact = (b, p) => `<div class="fact"><b${/\S{9}/.test(b) ? ' class="lg"' : ''}>${esc(b)}</b><p>${esc(p)}</p></div>`;
@@ -285,7 +311,7 @@ function stats() {
   const dd = drinkDays(c), f = [[es(c.n), 'cervezas'], [lit(c.l), 'en total'], [c.b.length, c.b.length === 1 ? 'marca distinta' : 'marcas distintas'], [c.sites.length, c.sites.length === 1 ? 'sitio' : 'sitios'], [es(c.n / daysIn(Yr) * 7, 1), 'cervezas por semana']]; f.push(dd ? [es(daysIn(Yr) - dd), 'días sin ninguna'] : [Math.round(c.l / c.n) + ' ml', 'tamaño medio']);
   const rated = c.B.filter(b => b.r && b.b), rt = {}; rated.forEach(b => (rt[b.b] ??= []).push(b.r)); const best = Object.entries(rt).map(([n, a]) => [n, a.reduce((x, y) => x + y) / a.length]).sort((a, b) => b[1] - a[1]).slice(0, 5);
   const ph = c.B.filter(b => b.f).sort((a, b) => b.t - a.t);
-  $('sbody').innerHTML = `${shut ? '' : `<button class="btn wide red" id="wr1" style="margin-top:16px">Ver mi Wrapped ${Yr}</button>`}<div class="big">${f.map(x => fact(...x)).join('')}</div>${ph.length ? `<h3>Fotos</h3><div class="phs">${ph.slice(0, 9).map(b => `<button data-id="${esc(b.id)}">${fimg(b, '')}</button>`).join('')}</div>${ph.length > 9 ? `<p>Las 9 últimas de ${ph.length}. El resto, en Meses.</p>` : ''}` : ''}<h3>Por meses</h3>${cols(c.m, MN.map(m => m[0]))}${week(c) ? `<h3>Por día de la semana</h3>${cols(c.wd, ['L', 'M', 'X', 'J', 'V', 'S', 'D'])}` : ''}${c.b.length ? `<h3>Marcas</h3>${bars(c.b.slice(0, 8))}` : ''}<h3>Tamaños</h3>${bars(c.k.map(([k, v]) => [kn(k, v), v]))}${c.s.length ? `<h3>Sitios</h3>${bars(c.s.slice(0, 8))}` : ''}${c.w.length ? `<h3>Compañía</h3>${bars(c.w.slice(0, 5))}` : ''}${best.length ? `<h3>Mejor puntuadas</h3>${bars(best.map(([n, v]) => [n, v, es(v, 1) + ' ★']), 5)}` : ''}${moneyHtml(c)}`;
+  $('sbody').innerHTML = `${shut ? '' : `<button class="btn wide red" id="wr1" style="margin-top:16px">Ver mi Wrapped ${Yr}</button>`}<div class="big">${f.map(x => fact(...x)).join('')}</div>${ph.length ? `<section class="sec"><h3>Fotos</h3><div class="phs">${ph.slice(0, 9).map(b => `<button data-id="${esc(b.id)}">${fimg(b, '')}</button>`).join('')}</div>${ph.length > 9 ? `<p>Las 9 últimas de ${ph.length}. El resto, en Meses.</p>` : ''}</section>` : ''}${sec('Por meses', cols(c.m, MN.map(m => m[0])))}${week(c) ? sec('Por día de la semana', cols(c.wd, ['L', 'M', 'X', 'J', 'V', 'S', 'D'])) : ''}${c.b.length ? sec('Marcas', bars(c.b.slice(0, 8))) : ''}${sec('Tamaños', bars(c.k.map(([k, v]) => [kn(k, v), v])))}${c.s.length ? sec('Sitios', bars(c.s.slice(0, 8))) : ''}${c.w.length ? sec('Compañía', bars(c.w.slice(0, 5))) : ''}${best.length ? sec('Mejor puntuadas', bars(best.map(([n, v]) => [n, v, es(v, 1) + ' ★']), 5)) : ''}${moneyHtml(c)}`;
   hydrate($('sbody')); const pg = $('sbody').querySelector('.phs'); if (pg) pg.onclick = e => { const b = e.target.closest('[data-id]'); if (b) openAdd(S.beers.find(x => x.id === b.dataset.id)); };
   if (!shut) $('wr1').onclick = () => openWrap(Yr);
 }
@@ -315,7 +341,7 @@ function pals() {
   const B = board(Yr), others = B.slice(1), all = Object.entries(S.pals), P = $('pbody');
   if (!all.some(([i]) => i === rival) || !others.some(x => x.id === rival)) rival = others[0]?.id || '';
   const gr = S.group?.P?.length ? S.group : null, gy = wrapOpen(Yr) ? Yr : Yr === now() ? wyear() : 0;
-  P.innerHTML = `<section class="gcard"><h2>Wrapped en grupo</h2><p>${gy ? `Juntaos, cread una sala y ved vuestro ${gy} todos a la vez. Sin internet, con la cámara.` : `El de ${Yr} aún no está abierto. Cuando lo esté, podréis verlo todos a la vez.`}</p><div class="row">${gy ? '<button class="btn amb" id="mkr">Crear sala</button>' : ''}<button class="btn cre" id="jnr">Unirme a una sala</button></div>${gr ? `<button class="lnk" id="agr">Volver a ver el de la barra ${gr.y}</button>` : ''}</section><h3>Vuestra clasificación</h3><div class="row"><button class="btn" id="send">Pasar mis datos</button><button class="btn out" id="addp">Añadir colega</button></div>` + (others.length ? `<div class="seg" id="met" role="group" aria-label="Ordenar por">${Object.entries(MET).map(([k, m]) => `<button data-k="${k}" aria-pressed="${k === metric}">${m[0]}</button>`).join('')}</div>${rank(B, metric)}<h3>Cara a cara</h3>${others.length > 1 ? `<div class="pal chips" style="flex-wrap:nowrap" id="riv">${others.map(x => `<button data-id="${x.id}" aria-pressed="${x.id === rival}">${esc(x.name)}</button>`).join('')}</div>` : ''}${duel(B[0], others.find(x => x.id === rival))}<h3>Premios de la barra</h3><div class="big">${awards(B)}</div>` : `<p class="empty">${all.length ? `Ningún colega te ha pasado datos de ${Yr}.` : 'Aquí sale la clasificación con tus colegas.'}</p><p>Mandaos los datos por WhatsApp: tú les pasas los tuyos, ellos te pasan los suyos y cada uno los añade aquí. Van los totales por mes, marca y tamaño. Los nombres de tus sitios no se envían.</p>`) + (all.length ? `<h3>En tu barra</h3>${all.map(([id, p]) => `<button class="it" data-rm="${id}" style="grid-template-columns:1fr auto"><span><b>${esc(p.name)}</b><small>Datos del ${new Date(p.at).toLocaleDateString('es-ES', { day: 'numeric', month: 'long' })}</small></span><small><u>Quitar</u></small></button>`).join('')}` : '');
+  P.innerHTML = `<section class="gcard"><h2>Wrapped en grupo</h2><p>${gy ? `Juntaos, cread una sala y ved vuestro ${gy} todos a la vez. Sin internet, con la cámara.` : `El de ${Yr} aún no está abierto. Cuando lo esté, podréis verlo todos a la vez.`}</p><div class="row">${gy ? '<button class="btn amb" id="mkr">Crear sala</button>' : ''}<button class="btn cre" id="jnr">Unirme a una sala</button></div>${gr ? `<button class="lnk" id="agr">Volver a ver el de la barra ${gr.y}</button>` : ''}</section><section class="sec"><h3>Vuestra clasificación</h3><div class="row"><button class="btn" id="send">Pasar mis datos</button><button class="btn out" id="addp">Añadir colega</button></div>` + (others.length ? `<div class="seg" id="met" role="group" aria-label="Ordenar por">${Object.entries(MET).map(([k, m]) => `<button data-k="${k}" aria-pressed="${k === metric}">${m[0]}</button>`).join('')}</div>${rank(B, metric)}</section><section class="sec"><h3>Cara a cara</h3>${others.length > 1 ? `<div class="pal chips" style="flex-wrap:nowrap" id="riv">${others.map(x => `<button data-id="${x.id}" aria-pressed="${x.id === rival}">${esc(x.name)}</button>`).join('')}</div>` : ''}${duel(B[0], others.find(x => x.id === rival))}</section>${sec('Premios de la barra', `<div class="big">${awards(B)}</div>`)}` : `<p class="empty">${all.length ? `Ningún colega te ha pasado datos de ${Yr}.` : 'Aquí sale la clasificación con tus colegas.'}</p><p>Mandaos los datos por WhatsApp: tú les pasas los tuyos, ellos te pasan los suyos y cada uno los añade aquí. Van los totales por mes, marca y tamaño. Los nombres de tus sitios no se envían.</p></section>`) + (all.length ? `<section class="sec"><h3>En tu barra</h3>${all.map(([id, p]) => `<button class="it" data-rm="${id}" style="grid-template-columns:1fr auto"><span><b>${esc(p.name)}</b><small>Datos del ${new Date(p.at).toLocaleDateString('es-ES', { day: 'numeric', month: 'long' })}</small></span><small><u>Quitar</u></small></button>`).join('')}</section>` : '');
   if ($('mkr')) $('mkr').onclick = () => hostRoom(gy); $('jnr').onclick = joinRoom; if (gr) $('agr').onclick = () => play(gr.y, gr.P);
   $('send').onclick = send; $('addp').onclick = () => { $('pt').value = ''; $('pe').textContent = ''; $('paste').showModal(); };
   if ($('met')) $('met').onclick = e => { if (e.target.dataset.k) { metric = e.target.dataset.k; pals(); } }; if ($('riv')) $('riv').onclick = e => { if (e.target.dataset.id) { rival = e.target.dataset.id; pals(); } };
@@ -333,38 +359,39 @@ $('pf').onsubmit = e => { e.preventDefault(); try { const m = addPal($('pt').val
 
 /* ---------- Wrapped ---------- */
 let W = [], wi = 0, wy = 0;
-const echo = w => `<div class="echo" aria-hidden="true">${[['a', 'k'], ['k', 'l'], ['l', 'k'], ['g', 'k']].map(([b, t], i) => `<div style="--i:${i};background:var(--${b});color:var(--${t})"><span style="margin-left:${-[.03, .9, .35, 1.5][i]}em">${Array(5).fill(esc(w)).join(' ')}</span></div>`).join('')}</div>`;
+/* las copas en la barra */
+const shelf = a => `<div class="shelf" aria-hidden="true">${a.map(draw).join('')}</div>`;
 const towers = [[3, 'un piso alto'], [12, 'un edificio de cuatro plantas'], [21, 'un bloque de siete plantas'], [46, 'la Estatua de la Libertad, sin pedestal'], [74, 'la Giralda a falta de la veleta'], [93, 'la Puerta de Europa, casi'], [324, 'la Torre Eiffel']];
 function slides(y) {
   const c = calc(y), p = calc(y - 1), o = [], sl = (cl, h, x = '') => o.push([cl, `<div class="in">${h}</div>${x}`]), pc = v => es(v / c.n * 100) + ' %', bm = MN[c.best], live = y === now();
-  sl('r has', `<h1>Cerveza Wrapped ${y}</h1><p>${S.me.name ? esc(S.me.name) + ', esto' : 'Esto'} es lo que ${live ? 'llevas' : 'dio de sí tu'} año${live ? ', cerveza a cerveza' : ''}.</p>`.replace('llevas año', 'llevas de año'), echo(y));
+  sl('l has', `<div class="plaq"><h1>Cerveza Wrapped ${y}</h1><p>${S.me.name ? esc(S.me.name) + ', esto' : 'Esto'} es lo que ${live ? 'llevas' : 'dio de sí tu'} año${live ? ', cerveza a cerveza' : ''}.</p></div>`.replace('llevas año', 'llevas de año'), shelf(['cana', 'tercio', 'jarra', 'copa', 'botellin']));
   QS = {}; const rnd = dice(S.me.id + y), a4 = c.n > 7 && amounts(c.n, rnd); if (a4) sl('l', quiz('n', '¿Cuántas cervezas dirías que llevas?', ...a4));
-  const gap = daysIn(y) * 24 / c.n; sl('k', `<h2>Te has tomado</h2><div class="n" data-n="${c.n}">${es(c.n)}</div><h2>${c.n === 1 ? 'cerveza' : 'cervezas'}</h2><p>${gap < 48 ? `Una cada ${es(gap)} horas.` : `Una cada ${es(gap / 24)} días.`}</p>`);
-  if (c.n > 15) { const n = Math.min(c.n, 600), k = n > 300 ? 22 : n > 120 ? 16 : 10; sl('l', `<h2>Una por una</h2><p>Cada punto es una cerveza${c.n > 600 ? '. Caben las 600 primeras' : ''}.</p><div class="dots" style="grid-template-columns:repeat(${k},1fr)">${c.B.slice().sort((a, b) => a.t - b.t).flatMap(b => Array(b.q).fill(new Date(b.t).getMonth())).slice(0, n).map((m, i) => `<i style="--i:${i};background:${m % 2 ? '#FBF4E4' : '#111010'}"></i>`).join('')}</div><p>El color cambia con cada mes.</p>`); }
+  const gap = daysIn(y) * 24 / c.n; sl('m ctr', `<h2>Te has tomado</h2><div class="pos"><div class="n${c.n > 999 ? ' w4' : ''}" data-n="${c.n}">${es(c.n)}</div><b>${c.n === 1 ? 'cerveza' : 'cervezas'}</b></div><p>${gap < 48 ? `Una cada ${es(gap)} horas.` : `Una cada ${es(gap / 24)} días.`}</p>`);
+  if (c.n > 15) { const pal = v => Array.from({ length: Math.ceil(v / 5) }, (_, j) => { const k = Math.min(5, v - j * 5); return `<svg viewBox="0 0 26 24" style="--i:${j}">${[4, 10, 16, 22].slice(0, Math.min(4, k)).map((x, i) => `<path d="M${x} ${3 + i % 2}l-.8 ${18 - i % 3}"/>`).join('')}${k > 4 ? '<path d="M1 18L25 6"/>' : ''}</svg>`; }).join(''); sl('k', `<h2>Apuntadas una a una</h2><div class="tly">${c.m.map((v, i) => v ? `<b${i === c.best ? ' class="hi"' : ''}>${MN[i].slice(0, 3)}</b><span${i === c.best ? ' class="hi"' : ''} role="img" aria-label="${v}">${pal(v)}</span>` : '').join('')}</div>`); }
   const L = c.l / 1000, kg = Math.min(8, Math.ceil(L / 50)); sl('a', `<h2>En litros son</h2><div class="n s" ${L >= 10 ? `data-n="${Math.round(L)}"` : ''}>${es(L, L < 10 ? 1 : 0)}</div><p>${L >= 50 ? `Más de ${Math.floor(L / 50) === 1 ? 'un barril' : Math.floor(L / 50) + ' barriles'} de bar de 50 litros.` : `Un ${es(L / 50 * 100)} % de un barril de bar.`}</p><div class="kegs">${Array.from({ length: kg }, (_, i) => `<div><i style="--i:${i * 4};height:${Math.min(1, L / 50 - i) * 100}%"></i></div>`).join('')}</div>`);
   const mm = c.m.map((v, i) => i).filter(i => c.m[i]); if (mm.length > 2) { const o4 = among(mm, c.best, rnd); sl('g', quiz('m', '¿Cuál fue tu mes más cervecero?', o4.map(i => MN[i]), o4.flatMap((m, i) => c.m[m] === c.m[c.best] ? [i] : []))); }
   sl('c', `<h2>Tu año, mes a mes</h2>${cols(c.m, MN.map(m => m[0]))}`);
   sl('r', `<h2>Tu mes fue ${bm.toLowerCase()}</h2><div class="n" data-n="${c.m[c.best]}">${c.m[c.best]}</div><p>El ${pc(c.m[c.best])} de tus cervezas del año.</p>`);
   if (c.b.length > 2) { const o4 = among(c.b.slice(0, 7), c.b[0], rnd); sl('l', quiz('b', '¿Cuál es tu marca del año?', o4.map(x => x[0]), o4.flatMap((x, i) => x[1] === c.b[0][1] ? [i] : []))); }
-  if (c.b.length) sl('a', `<h2>Tus marcas del año</h2>${bars(c.b.slice(0, 5))}<p>${c.b.length > 5 ? `Y otras ${c.b.length - 5} que no llegaron al podio.` : ''}</p>`);
+  if (c.b.length) sl('k', `<h2>Tus marcas del año</h2>${bars(c.b.slice(0, 5))}<p>${c.b.length > 5 ? c.b.length === 6 ? 'Y otra que no llegó al podio.' : `Y otras ${c.b.length - 5} que no llegaron al podio.` : ''}</p>`);
   if (c.b.length > 5) { const one = c.b.filter(x => x[1] === 1).map(x => x[0]); sl('k', one.length > 2 ? `<h2>Las que solo probaste una vez</h2><div class="names">${one.slice(0, 16).map((n, i) => `<span style="--i:${i}">${esc(n)}</span>`).join('')}</div>` : `<h2>Has probado ${c.b.length} marcas</h2><div class="names">${c.b.slice(0, 16).map((n, i) => `<span style="--i:${i}">${esc(n[0])}</span>`).join('')}</div>`); }
-  sl('l', `<h2>De qué tamaño</h2>${bars(c.k.slice(0, 6).map(([k, v]) => [kn(k, v), v]))}<p>De media, ${es(c.l / c.n)} ml por cerveza.</p>`);
+  sl('a', `<h2>De qué tamaño</h2>${bars(c.k.slice(0, 6).map(([k, v]) => [kn(k, v), v]))}<p>De media, ${es(c.l / c.n)} ml por cerveza.</p>`);
   if (c.s.length) sl('g', `<h2>Tus bares de cabecera</h2>${bars(c.s.slice(0, 5))}<p>${c.sites.length > 1 ? `De ${c.sites.length} sitios distintos.` : ''}</p>`); else if (c.sites.length > 3) sl('g', `<h2>Tu gira</h2><div class="n" data-n="${c.sites.length}">${c.sites.length}</div><h2>sitios distintos</h2><p>${c.sites.slice(0, 12).map(esc).join(', ')}…</p>`);
-  if (week(c)) { const i = c.wd.indexOf(Math.max(...c.wd)); sl('k', `<h2>Lo tuyo son los ${WD[i].toLowerCase().replace(/o$/, 'os')}</h2>${cols(c.wd, ['L', 'M', 'X', 'J', 'V', 'S', 'D'])}<p>Tu día más largo fue el ${dname(c.d[0][0])}, con ${cer(c.d[0][1])}.</p>`); }
-  if (c.tall > 3) { const t = towers.filter(x => x[0] <= c.tall * 1.1).at(-1); sl('g', `<h2>Tu torre de botellas</h2><div class="n s">${es(c.tall)}<span style="font-size:.5em"> m</span></div><p>Es lo que miden todas tus botellas, una encima de otra. Más o menos ${t[1]}.</p>`); }
-  const mo = money(c); if (mo?.sp) sl('a', `<h2>Te has dejado</h2><div class="n s"><span data-n="${Math.round(mo.sp / 100)}">${es(mo.sp / 100)}</span><span style="font-size:.55em"> €</span></div><p>${mo.avg ? `Cada cerveza sale a ${eur(mo.avg)} de media. ` : ''}Con precio puesto en ${es(mo.q)} de ${es(c.n)}.</p>${mo.s.length > 1 ? `<p>Tu bar más caro: ${esc(mo.s[0][0])}, a ${eur(mo.s[0][1])} la cerveza.</p>` : ''}${mo.inv ? `<p>Y te han invitado a ${eur(mo.inv)}.</p>` : ''}`);
-  const lg = logros().filter(l => l.when.some(t => new Date(t).getFullYear() === y)); if (lg.length) sl('c', `<h2>${lg.length === 1 ? 'Tu logro' : 'Tus logros'} de ${y}</h2><div class="lgs">${lg.map(l => [l, l.when.filter(t => new Date(t).getFullYear() <= y).length]).sort((a, b) => b[1] - a[1]).slice(0, 9).map(([l, v]) => `<div>${chapa(l.ic, v)}<b>${l.name}</b><em>${METAL[v]}</em></div>`).join('')}</div>`);
-  const ph = c.B.filter(b => b.f).sort((a, b) => b.r - a.r || b.t - a.t).slice(0, 9); if (ph.length) sl('k', `<h2>Tu año en fotos</h2><div class="phs n${ph.length < 2 ? 1 : ph.length < 5 ? 2 : 3}">${ph.slice(0, ph.length > 4 ? 9 : ph.length > 1 ? ph.length - ph.length % 2 : 1).map(b => fimg(b, '')).join('')}</div>`);
+  if (week(c)) { const i = c.wd.indexOf(Math.max(...c.wd)); sl('c', `<h2>Lo tuyo son los ${WD[i].toLowerCase().replace(/o$/, 'os')}</h2>${cols(c.wd, ['L', 'M', 'X', 'J', 'V', 'S', 'D'])}<p>Tu día más largo fue el ${dname(c.d[0][0])}, con ${cer(c.d[0][1])}.</p>`); }
+  if (c.tall > 3) { const t = towers.filter(x => x[0] <= c.tall * 1.1).at(-1); sl('g has-t', `<h2>Tu torre de botellas</h2><div class="n s">${es(c.tall)}<span style="font-size:.5em"> m</span></div><p>Es lo que miden todas tus botellas, una encima de otra. Más o menos ${t[1]}.</p>`, `<div class="torre" aria-hidden="true">${[0, 1, 2, 3, 4, 5].map(i => draw('tercio', i)).join('')}</div>`); }
+  const mo = money(c); if (mo?.sp) sl('c', `<h2>La cuenta, por favor</h2><div class="tk"><div><span>Cervezas con precio</span><span>${es(mo.q)} de ${es(c.n)}</span></div>${mo.avg ? `<div><span>A una media de</span><span>${eur(mo.avg)}</span></div>` : ''}${mo.s.length > 1 ? `<div><span>El más caro: ${esc(mo.s[0][0])}</span><span>${eur(mo.s[0][1])}</span></div>` : ''}${mo.inv ? `<div><span>Te han invitado a</span><span>${eur(mo.inv)}</span></div>` : ''}</div><div class="tot"><span>Total</span><div class="n"><span data-n="${Math.round(mo.sp / 100)}">${es(mo.sp / 100)}</span><span style="font-size:.6em"> €</span></div></div><p>Gracias por su visita.</p>`);
+  const lg = logros().filter(l => l.when.some(t => new Date(t).getFullYear() === y)); if (lg.length) sl('p', `<h2>${lg.length === 1 ? 'Tu logro' : 'Tus logros'} de ${y}</h2><div class="lgs">${lg.map(l => [l, l.when.filter(t => new Date(t).getFullYear() <= y).length]).sort((a, b) => b[1] - a[1]).slice(0, 9).map(([l, v]) => `<div>${chapa(l.ic, v)}<b>${l.name}</b><em>${METAL[v]}</em></div>`).join('')}</div>`);
+  const ph = c.B.filter(b => b.f).sort((a, b) => b.r - a.r || b.t - a.t).slice(0, 9); if (ph.length) sl('p', `<h2>Tu año en fotos</h2><div class="phs n${ph.length < 2 ? 1 : ph.length < 5 ? 2 : 3}">${ph.slice(0, ph.length > 4 ? 9 : ph.length > 1 ? ph.length - ph.length % 2 : 1).map(b => fimg(b, '')).join('')}</div>`);
   if (p.n) { const d = c.n - p.n; sl('c', `<h2>${y - 1} contra ${y}</h2>${bars([[y - 1, p.n], [y, c.n]], Math.max(p.n, c.n), 0)}<p>${d ? `${cer(Math.abs(d))} ${d > 0 ? 'más' : 'menos'}, un ${es(Math.abs(d) / p.n * 100)} %.` : 'Clavado. Ni una más, ni una menos.'}</p>${duel({ name: y - 1, m: p.m }, { name: y, m: c.m })}`); }
-  const B = board(y); if (B.length > 1) { sl('a', `<h2>La clasificación</h2>${rank(B, 'c')}`); sl('l', `<h2>Premios de la barra</h2><div class="big">${awards(B)}</div>`); }
+  const B = board(y); if (B.length > 1) { sl('k', `<h2>La clasificación</h2>${rank(B, 'c')}`); sl('l', `<h2>Premios de la barra</h2><div class="big">${awards(B)}</div>`); }
   sl('l', pourSlide()); o.push(['k', scoreSlide()]);
-  const [tk, tn] = c.k[0]; sl('r has', `<h2>Tu personalidad cervecera</h2><h1 style="margin-top:.3em">${K[tk][4]}</h1><p>El ${pc(tn)} de lo tuyo ${tk === 'otra' ? 'no tiene nombre' : 'son ' + kn(tk, 2).toLowerCase()}.${c.b[0] ? ` Y si es ${esc(c.b[0][0])}, mejor.` : ''}</p>`, echo(kn(tk)));
-  sl('k', `<div class="card"><h2>Mi Cerveza Wrapped ${y}</h2><div class="big">${cardFacts(c).map(x => fact(...x)).join('')}</div></div><button class="btn amb wide" id="img" style="margin-top:16px">Compartir como imagen</button>`);
+  const [tk, tn] = c.k[0]; sl('n0 has ctr', `<h2>Tu personalidad cervecera</h2><h1 style="margin-top:.3em">${K[tk][4]}</h1><p>El ${pc(tn)} de lo tuyo ${tk === 'otra' ? 'no tiene nombre' : 'son ' + kn(tk, 2).toLowerCase()}.${c.b[0] ? ` Y si es ${esc(c.b[0][0])}, mejor.` : ''}</p>`, shelf(Array(5).fill(tk)));
+  sl('m', `<div class="card"><h2>Mi Cerveza Wrapped ${y}</h2><div class="big">${cardFacts(c).map(x => fact(...x)).join('')}</div></div><button class="btn amb wide" id="img" style="margin-top:16px">Compartir como imagen</button>`);
   return o;
 }
 const cardFacts = c => [[es(c.n), 'cervezas'], [lit(c.l), 'en total'], [MN[c.best], `mes estrella, con ${c.m[c.best]}`], [K[c.k[0][0]][1], `lo más pedido, con ${c.k[0][1]}`], ...(c.b[0] ? [[c.b[0][0], `marca del año, con ${c.b[0][1]}`]] : []), ...(c.sites.length ? [[es(c.sites.length), 'sitios']] : [[es(c.b.length), 'marcas']])];
 function openWrap(y) { if (!wrapOpen(y)) return toast(`Tu Wrapped ${y} todavía no está abierto.`); if (!calc(y).n) return toast(`No hay cervezas en ${y}.`); startWrap(y, slides(y)); }
-function startWrap(y, s, quiet) { ANS = {}; SEEN = {}; AU.quiet = !!quiet; prime(); music(!quiet); wy = y; W = s; wi = 0; $('pr').innerHTML = W.map(() => '<i></i>').join(''); if (!$('wrap').open) $('wrap').showModal(); show(); }
+function startWrap(y, s, quiet) { ANS = {}; SEEN = {}; AU.quiet = !!quiet; prime(); music(!quiet); wy = y; W = s; wi = 0; $('pr').innerHTML = W.map(() => '<i></i>').join(''); $('sl').innerHTML = $('old').innerHTML = ''; if (!$('wrap').open) $('wrap').showModal(); show(); }
 /* si una pantalla no cabe en el móvil, se encoge hasta que quepa */
 function fit() {
   const p = $('sl').firstElementChild, x = p?.querySelector('.in'); if (!x) return; let z = 1; x.style.zoom = '';
@@ -372,8 +399,11 @@ function fit() {
   while ((p.scrollHeight > p.clientHeight + 1 || wide()) && z > .55) x.style.zoom = z -= .04;
 }
 addEventListener('resize', () => { if ($('wrap').open) fit(); });
+/* la pantalla nueva sube como cerveza y tapa la anterior, que se queda debajo hasta que termina */
+let oldT; function rise() { const o = $('old'), w = $('wrap'); clearTimeout(oldT); if (calm || !$('sl').firstElementChild) return; o.innerHTML = $('sl').innerHTML.replace(/ id="[^"]*"/g, ''); w.classList.remove('up'); void w.offsetWidth; w.classList.add('up'); oldT = setTimeout(() => { o.innerHTML = ''; w.classList.remove('up'); }, 660); }
 function show() {
-  const [cl, h0] = W[wi], html = typeof h0 === 'function' ? h0() : h0; $('sl').innerHTML = `<section class="${cl}">${html}</section>`; $('pr').className = cl.startsWith('k') ? 'lt' : ''; barra({ r: '#FF5636', k: '#111010', l: '#C7B2FF', g: '#D6F24B', a: '#FFB000', c: '#FBF4E4' }[cl[0]]); [...$('pr').children].forEach((x, i) => x.classList.toggle('d', i <= wi));
+  rise();
+  const [cl, h0] = W[wi], html = typeof h0 === 'function' ? h0() : h0; $('sl').innerHTML = `<section class="${cl}">${html}</section>`; $('pr').className = /^[lap]/.test(cl) ? '' : 'lt'; barra({ r: '#A02410', k: '#7A4522', l: '#1B4A98', g: '#0A362C', a: '#FFF6E0', c: '#5A3017', m: '#5A3017', n: '#120B14', p: '#7A4522' }[cl[0]]); [...$('pr').children].forEach((x, i) => x.classList.toggle('d', i <= wi));
   $('wc').textContent = `${wi + 1} / ${W.length}`; $('wp').style.opacity = wi ? 1 : .3; $('wn').textContent = wi === W.length - 1 ? 'Cerrar' : 'Siguiente →'; if ($('img')) $('img').onclick = shareImg; if ($('gimg')) $('gimg').onclick = groupImg; setup(); hydrate($('sl')); fit();
   const gm = document.querySelector('#sl .play'), me = wi; AU.mood = gm ? 0 : Math.min(4, 1 + (wi >> 1)); fx(wi === W.length - 1 ? 'win' : 'pass'); const rv = document.querySelectorAll('#sl .rev .bar').length; if (rv && !calm) setTimeout(() => { if (wi === me && $('wrap').open) fx('win'); }, rv * 900 - 300);
   const e = document.querySelector('#sl [data-n]'); if (e && !calm) { const n = +e.dataset.n, t0 = performance.now(), f = t => { const k = Math.max(0, Math.min(1, (t - t0) / 1000)); e.textContent = es(Math.round(n * (1 - (1 - k) ** 3))); if (k < 1 && e.isConnected) requestAnimationFrame(f); }; requestAnimationFrame(f); }
@@ -382,12 +412,17 @@ const step = d => { if (SY) return; if (wi + d >= W.length) return $('wrap').clo
 $('wn').onclick = () => step(1); $('wp').onclick = () => step(-1); $('wx').onclick = () => $('wrap').close(); onClose('wrap', () => { barra(BG[tab]); wake(); });
 $('sl').onclick = e => { if (!e.target.closest('button')) step(e.clientX < innerWidth * .3 ? -1 : 1); };
 addEventListener('keydown', e => { if ($('wrap').open) { if (e.key === 'ArrowRight') step(1); if (e.key === 'ArrowLeft') step(-1); } });
+/* la etiqueta para compartir: papel, ribete rojo y azulejo alrededor */
+function label(g, w, h, t1, t2) {
+  g.fillStyle = '#0A362C'; g.fillRect(0, 0, w, h); for (let y = 0; y < h; y += 90) for (let x = 0; x < w; x += 90) { g.fillStyle = '#17614F'; g.beginPath(); g.roundRect(x + 2, y + 2, 86, 86, 6); g.fill(); g.fillStyle = '#ffffff1c'; g.fillRect(x + 8, y + 8, 74, 4); }
+  const v = g.createRadialGradient(w / 2, h * .4, 100, w / 2, h / 2, h * .75); v.addColorStop(0, '#ffd98a40'); v.addColorStop(1, '#021a13b3'); g.fillStyle = v; g.fillRect(0, 0, w, h);
+  g.shadowColor = '#000a'; g.shadowBlur = 40; g.shadowOffsetY = 16; g.fillStyle = '#FFFCF3'; g.beginPath(); g.roundRect(60, 60, w - 120, h - 120, 56); g.fill(); g.shadowColor = 'transparent'; g.lineWidth = 7; g.strokeStyle = '#C5301C'; g.beginPath(); g.roundRect(78, 78, w - 156, h - 156, 42); g.stroke();
+  g.fillStyle = '#C5301C'; g.beginPath(); g.roundRect(94, 94, w - 188, 238, 30); g.fill(); g.textAlign = 'center'; g.fillStyle = '#FFD873'; g.font = "700 74px 'Oleo Script'," + DISP; g.fillText(t1, w / 2, 182); let s = 88; g.fillStyle = '#FFF6E0'; do g.font = `400 ${s -= 2}px ${DISP}`; while (g.measureText(t2).width > w - 270); g.fillText(t2, w / 2, 288);
+}
 async function shareImg() {
-  await document.fonts?.ready; const c = calc(wy), k = document.createElement('canvas'), g = k.getContext('2d'), F = (s, w = 900) => g.font = `${w} ${s}px Montserrat,Roboto,Arial,sans-serif`; k.width = 1080; k.height = 1350;
-  const fit = (t, s, w) => { F(s); while (g.measureText(t).width > w && s > 20) F(s -= 2); }; g.fillStyle = '#FFB000'; g.fillRect(0, 0, 1080, 1350); g.fillStyle = '#FF5636'; g.fillRect(0, 0, 1080, 330); g.fillStyle = '#111010'; g.letterSpacing = '-4px';
-  F(104); g.fillText('Cerveza', 70, 150); g.fillText(`Wrapped ${wy}`, 70, 262);
-  cardFacts(c).forEach(([b, p], i) => { const x = 70 + i % 2 * 490, y = 420 + (i >> 1) * 270; g.fillRect(x, y, 440, 7); g.letterSpacing = '-3px'; fit(b, i < 2 ? 116 : 76, 440); g.fillText(b, x, y + 122); g.letterSpacing = '0px'; F(29, 600); g.fillText(p, x, y + 172); });
-  g.fillRect(0, 1240, 1080, 110); g.fillStyle = '#FBF4E4'; g.letterSpacing = '-1px'; fit(`${S.me.name || 'Yo'}, en Birrómetro`, 42, 940); g.fillText(`${S.me.name || 'Yo'}, en Birrómetro`, 70, 1310);
+  await fonts(); const c = calc(wy), k = document.createElement('canvas'), g = k.getContext('2d'); k.width = 1080; k.height = 1350; label(g, 1080, 1350, 'Cerveza Wrapped', String(wy));
+  cardFacts(c).forEach(([b, p], i) => { const x = 112 + i % 2 * 436, y = 362 + (i >> 1) * 262; g.fillStyle = '#F4E6C6'; g.beginPath(); g.roundRect(x, y, 420, 244, 26); g.fill(); let s = i < 2 ? 112 : 76; do g.font = `400 ${s -= 2}px ${DISP}`; while (g.measureText(b).width > 372 && s > 24); g.fillStyle = '#8F1D0E'; g.fillText(b, x + 210, y + 138); g.fillStyle = '#21150F'; let t = 31; do g.font = `700 ${t -= 1}px Montserrat,Roboto,Arial,sans-serif`; while (g.measureText(p).width > 384 && t > 16); g.fillText(p, x + 210, y + 196); });
+  g.fillStyle = '#C5301C'; g.font = "700 50px 'Oleo Script'," + DISP; g.fillText(`${S.me.name || 'Yo'}, en Birrómetro`, 540, 1210);
   const blob = await new Promise(r => k.toBlob(r, 'image/png')); give(blob, `cerveza-wrapped-${wy}.png`, 'Imagen guardada');
 }
 async function give(blob, name, ok) {
@@ -427,7 +462,7 @@ $$('.sheet .top').forEach(h => {
 /* botón Atrás de Android: cierra lo abierto, vuelve al vaso o deja salir */
 function atras() { const d = $$('dialog[open]').at(-1); if (d) { if (d.id === 'hi') return false; d.close(); return true; } if (tab !== 'home') { go('home'); return true; } return false; }
 if (APP) { $('snd').hidden = !APP.enviar; $('wgt').hidden = !APP.ponerWidget; $('wgo').onclick = () => { $('set').close(); if (!APP.ponerWidget()) toast('Mantén pulsada la pantalla de inicio, entra en Widgets y busca Birrómetro.'); }; $('insta').hidden = true; $('ver').textContent = `Versión ${APP.version()}`; }
-const BG = { home: '#C7B2FF', cal: '#D6F24B', stats: '#FBF4E4', pals: '#FFB000' };
+const BG = { home: '#0F4A3B', cal: '#24599F', stats: '#17614F', pals: '#CF3B26' };
 function render(anim) {
   const Y = years(); $$('.yr').forEach(e => { const i = Y.indexOf(Yr); e.innerHTML = `<button aria-label="Año anterior"${i > 0 ? '' : ' disabled'}>‹</button>${Yr}<button aria-label="Año siguiente"${i < Y.length - 1 ? '' : ' disabled'}>›</button>`; e.firstElementChild.onclick = () => { Yr = Y[i - 1]; day = 0; render(); }; e.lastElementChild.onclick = () => { Yr = Y[i + 1]; day = 0; render(); }; });
   ({ home: () => home(anim), cal, stats, pals })[tab]();

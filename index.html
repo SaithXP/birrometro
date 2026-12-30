@@ -3,27 +3,27 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Birrómetro</title>
 <meta name="description" content="Cuenta tus cervezas del año, llena el vaso y compárate con tus colegas.">
-<meta name="theme-color" content="#C7B2FF">
+<meta name="theme-color" content="#0F4A3B">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Birrómetro">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@500..900&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alfa+Slab+One&family=Cabin+Sketch:wght@700&family=Montserrat:wght@500..900&family=Oleo+Script:wght@700&display=swap">
 <link rel="stylesheet" href="styles.css">
 </head><body>
 
-<main id="home" class="tab l">
+<main id="home" class="tab">
   <header><h1>Birrómetro</h1><div class="hd"><button class="rbt" id="ron" aria-label="Ronda"><svg viewBox="0 0 24 24"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h2.500v2.500M20 14v6h-6"/></svg><span>Ronda</span></button><button class="ico" id="cfg" aria-label="Ajustes"><svg viewBox="0 0 24 24"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.6"/><circle cx="8" cy="17" r="2.6"/></svg></button></div></header>
   <button class="btn wide" id="upd" hidden>Hay una versión nueva: descargar</button>
   <div class="seg" id="per" role="group" aria-label="Periodo"><button data-p="d">Hoy</button><button data-p="m">Este mes</button><button data-p="y">Este año</button></div>
   <div class="stage"><canvas id="cv" role="img"></canvas><button class="ybt" id="ybt" aria-label="Ver años anteriores" hidden>Años</button></div>
-  <p id="lvl"></p>
+  <div class="barra"><p id="lvl"></p>
   <div id="fav" class="fav" role="group" aria-label="Apuntar una de las de siempre" hidden></div>
-  <button class="btn wide red" id="wr0" hidden></button>
+  <button class="btn wide red" id="wr0" hidden></button></div>
 </main>
 
-<main id="cal" class="tab g" hidden>
+<main id="cal" class="tab" hidden>
   <header><h1>Mes a mes</h1><div class="yr"></div></header>
   <div class="months" id="months"></div>
   <h2 id="mtit"></h2><p id="msub"></p>
@@ -31,21 +31,21 @@
   <div id="list"></div>
 </main>
 
-<main id="stats" class="tab c" hidden>
+<main id="stats" class="tab" hidden>
   <header><h1>Tus datos</h1><div class="yr"></div></header>
   <div class="seg" id="sseg" role="group" aria-label="Qué ver"><button data-s="c">Cuentas</button><button data-s="l">Logros</button></div>
   <div id="sbody"></div>
 </main>
 
-<main id="pals" class="tab a" hidden>
+<main id="pals" class="tab" hidden>
   <header><h1>Colegas</h1><div class="yr"></div></header>
   <div id="pbody"></div>
 </main>
 
 <nav aria-label="Secciones">
-  <button data-t="home"><svg viewBox="0 0 24 24"><path d="M5 5h11l-1 15H6zM16 9h4v7h-4.500M5.300 10h10.400"/></svg>Vaso</button>
+  <button data-t="home"><svg viewBox="0 0 24 24"><path d="M5 8h11v12H5zM16 11h2.500q1.500 0 1.500 1.500v3q0 1.500-1.500 1.500H16M8.700 12v4.500M12.300 12v4.500M5 8q-2-3.500 1.500-4 2-2 4 0 3-2 4 .5 3 .5 1.500 3.500"/></svg>Vaso</button>
   <button data-t="cal"><svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/></svg>Meses</button>
-  <button id="plus" aria-label="Apuntar una cerveza"><svg viewBox="0 0 24 24"><path d="M12 4v16M4 12h16"/></svg></button>
+  <button id="plus" aria-label="Apuntar una cerveza"><svg viewBox="0 0 100 100"><path d="M98.4 50.0L94.9 53.4L91.1 56.2L93.9 60.0L96.2 64.3L91.9 66.4L87.5 68.0L89.0 72.5L90.0 77.3L85.2 78.1L80.5 78.3L80.6 83.0L80.2 87.8L75.3 87.2L70.8 86.0L69.5 90.5L67.7 95.1L63.3 93.0L59.3 90.6L56.7 94.5L53.6 98.3L50.0 95.0L46.9 91.5L43.3 94.5L39.2 97.2L36.7 93.0L34.8 88.7L30.5 90.5L25.8 91.9L24.7 87.2L24.1 82.5L19.4 83.0L14.5 82.9L14.8 78.1L15.6 73.4L11.0 72.5L6.4 71.0L8.1 66.4L10.2 62.3L6.1 60.0L2.1 57.2L5.1 53.4L8.4 50.0L5.1 46.6L2.1 42.8L6.1 40.0L10.2 37.7L8.1 33.6L6.4 29.0L11.0 27.5L15.6 26.6L14.8 21.9L14.5 17.1L19.4 17.0L24.1 17.5L24.7 12.8L25.8 8.1L30.5 9.5L34.8 11.3L36.7 7.0L39.2 2.8L43.3 5.5L46.9 8.5L50.0 5.0L53.6 1.7L56.7 5.5L59.3 9.4L63.3 7.0L67.7 4.9L69.5 9.5L70.8 14.0L75.3 12.8L80.2 12.2L80.6 17.0L80.5 21.7L85.2 21.9L90.0 22.7L89.0 27.5L87.5 32.0L91.9 33.6L96.2 35.7L93.9 40.0L91.1 43.8L94.9 46.6z" fill="#E08E00" stroke="#21150F" stroke-width="3"/><circle cx="50" cy="50" r="36" fill="#FFC235"/><path d="M50 14a36 36 0 0136 36q-4-24-36-26T14 50a36 36 0 0136-36z" fill="#fff" fill-opacity=".55"/><path d="M50 86a36 36 0 0036-36q-6 22-36 24T14 50a36 36 0 0036 36z" fill="#A35A00" fill-opacity=".35"/><path d="M50 32v36M32 50h36" stroke="#21150F" stroke-width="9" stroke-linecap="round"/></svg></button>
   <button data-t="stats"><svg viewBox="0 0 24 24"><path d="M5 20v-7M12 20V4M19 20v-11"/></svg>Datos</button>
   <button data-t="pals"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.500"/><path d="M2.500 20c0-8 13-8 13 0M16 5a3.500 3.500 0 010 6.500M18.500 14.500c2 1 3 3 3 5.500"/></svg>Colegas</button>
 </nav>
@@ -97,7 +97,7 @@
 
 <dialog id="see" aria-label="Foto"><img id="sei" alt="Foto de la cerveza"><button class="ico" aria-label="Cerrar">✕</button></dialog>
 
-<dialog id="wrap" aria-label="Wrapped"><div id="pr" aria-hidden="true"></div><button class="ico" id="wa"></button><button class="ico" id="wx" aria-label="Cerrar el Wrapped">✕</button><div id="sl" aria-live="polite"></div>
+<dialog id="wrap" aria-label="Wrapped"><div id="pr" aria-hidden="true"></div><button class="ico" id="wa"></button><button class="ico" id="wx" aria-label="Cerrar el Wrapped">✕</button><div id="old" aria-hidden="true" inert></div><div id="sl" aria-live="polite"></div><div class="crest" aria-hidden="true"></div>
   <div class="ctl"><button id="wp" aria-label="Anterior">←</button><output id="wc"></output><button id="wn">Siguiente →</button></div></dialog>
 
 <div id="toast" role="status" popover="manual" hidden><span></span><button hidden>Deshacer</button></div>
